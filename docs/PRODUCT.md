@@ -158,7 +158,12 @@ Admins can show a one-off dialog on any page, for example to point students at L
 ## Signing in
 
 - **Sign in with Microsoft SSO** (the normal path) or **email me a magic link**. Only `@isb.edu` addresses, plus the exact addresses in the `allowed_outside_emails` table, can create an account; the database refuses anything else.
-- **First sign-in:** a new account picks its batch from the batches AAC has switched on ("Which batch are you in?"). After that only an admin can move it (Admin → Batches → Move a student).
+- **First sign-in (onboarding):** a new account answers four short steps before the app opens. Each asks only for something the app uses today:
+    1. **Batch** (required): every page reads its courses, dates and rules. Only batches AAC has switched on are offered; after this only an admin can move someone (Admin → Batches → Move a student).
+    2. **Background** (skippable): undergrad field, work-ex domain and role, for the Planner's relevance tags.
+    3. **Goals** (skippable): concentrations and specialization, for the Planner and Credit Tracker.
+    4. **Sharing** (yes or no): may future batches see what this student paid, as part of a range (5 or more people, never names). Nothing shows these ranges yet; the answer is collected now because a batch can't be asked after it graduates.
+- Students who had an account before 16 Dec 2026 see only the sharing question, once. Anyone can change it later in the Planner's Background step.
 - The login is shared with `isb-explorer`, the campus-life app. Signing in to one signs you in to the other in the same browser.
 - A student who has signed in but has no account row yet sees "Account not set up yet" and is asked to sign in to isb-explorer first or contact AAC.
 

@@ -40,26 +40,11 @@ export default function StepBackground({ profile, save, gatingCourses }: Props) 
         <p style={{ fontFamily: FONT.serif, fontSize: 15, color: COLOR.ink2, marginBottom: 20, lineHeight: 1.6 }}>
           A little about you first — this shapes how we read your credit progress later, nothing more.
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="Undergrad field">
-            <select style={inputStyle} value={profile.undergrad_field} onChange={(e) => save({ undergrad_field: e.target.value })}>
-              <option value="">Select…</option>
-              {UNDERGRAD_FIELDS.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
-          </Field>
-          <Field label="Pre-ISB work-ex domain">
-            <select style={inputStyle} value={profile.work_ex_domain} onChange={(e) => save({ work_ex_domain: e.target.value })}>
-              <option value="">Select…</option>
-              {WORK_EX_DOMAINS.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
-          </Field>
-          <Field label="Your role / function in that domain">
-            <select style={inputStyle} value={profile.work_ex_role} onChange={(e) => save({ work_ex_role: e.target.value })}>
-              <option value="">Select…</option>
-              {WORK_EX_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </Field>
-        </div>
+        <BackgroundFields profile={profile} save={save} />
+        <label className="flex items-start gap-2" style={{ marginTop: 16, fontSize: 13, fontFamily: FONT.sans, color: COLOR.ink2, maxWidth: 640 }}>
+          <input type="checkbox" checked={profile.share_bid_results === true} onChange={(e) => save({ share_bid_results: e.target.checked })} style={{ marginTop: 3 }} />
+          <span>Let future batches see what I paid for courses as part of a range (only shown when 5 or more people shared; never my name).</span>
+        </label>
       </div>
 
       <div>
@@ -149,6 +134,32 @@ export default function StepBackground({ profile, save, gatingCourses }: Props) 
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Undergrad field, work-ex domain and role. Also used by first-sign-in onboarding. */
+export function BackgroundFields({ profile, save }: Pick<Props, "profile" | "save">) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <Field label="Undergrad field">
+        <select aria-label="Undergrad field" style={inputStyle} value={profile.undergrad_field} onChange={(e) => save({ undergrad_field: e.target.value })}>
+          <option value="">Select…</option>
+          {UNDERGRAD_FIELDS.map((f) => <option key={f} value={f}>{f}</option>)}
+        </select>
+      </Field>
+      <Field label="Pre-ISB work-ex domain">
+        <select aria-label="Pre-ISB work-ex domain" style={inputStyle} value={profile.work_ex_domain} onChange={(e) => save({ work_ex_domain: e.target.value })}>
+          <option value="">Select…</option>
+          {WORK_EX_DOMAINS.map((f) => <option key={f} value={f}>{f}</option>)}
+        </select>
+      </Field>
+      <Field label="Your role / function in that domain">
+        <select aria-label="Your role or function in that domain" style={inputStyle} value={profile.work_ex_role} onChange={(e) => save({ work_ex_role: e.target.value })}>
+          <option value="">Select…</option>
+          {WORK_EX_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+      </Field>
     </div>
   );
 }

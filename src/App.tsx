@@ -5,7 +5,10 @@ import { isDemoMode } from "./lib/demoMode";
 import { AUTH_STORAGE_KEY, CONSENT_RETURN_KEY } from "./lib/supabase";
 import { lazyWithReload } from "./lib/lazyWithReload";
 import Login from "./pages/Login";
-import ChooseBatch from "./pages/ChooseBatch";
+import Onboarding from "./pages/Onboarding";
+import { onboardingSteps } from "./lib/onboarding";
+import { useAcademicProfile } from "./hooks/useAcademicProfile";
+import type { User } from "./types";
 import Layout from "./components/Layout";
 import RequireAdmin from "./components/RequireAdmin";
 import { AppShellSkeleton } from "./components/Skeleton";
@@ -75,12 +78,8 @@ export default function App() {
     return <Login notProvisioned={notProvisioned} onSignOut={signOut} />;
   }
 
-  // A new account picks its batch once; every page depends on it. The recruiter demo has none to pick.
-  if (user.cohort_year == null && !isDemoMode()) {
-    return <ChooseBatch onSignOut={signOut} />;
-  }
-
   return (
+    <OnboardingGate user={user} onSignOut={signOut}>
     <Routes>
       <Route path="/oauth/consent" element={<Suspense fallback={<AppShellSkeleton />}><OAuthConsent user={user} /></Suspense>} />
       <Route element={<Layout user={user} onSignOut={signOut} />}>
@@ -114,5 +113,17 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </OnboardingGate>
   );
+}
+
+// A new account picks its batch and answers a few one-time questions before the app opens; an
+// existing student may see just the one they haven't answered. Not in the recruiter demo.
+function OnboardingGate({ user, onSignOut, children }: { user: User; onSignOut: () => void; children: React.ReactNode }) {
+  const demo = isDemoMode();
+  const { profile, loading } = useAcademicProfile(demo ? undefined : user.id);
+  if (demo) return <>{children}</>;
+  if (loading) return <AppShellSkeleton />;
+  const steps = onboardingSteps(user, profile);
+  return steps.length ? <Onboarding user={user} steps={steps} onSignOut={onSignOut} /> : <>{children}</>;
 }

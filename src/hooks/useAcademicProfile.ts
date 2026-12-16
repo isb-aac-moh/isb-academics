@@ -18,6 +18,8 @@ const EMPTY: Omit<StudentAcademicProfile, "user_id"> = {
   international_exchange_points_used: null,
   inter_campus_exchange_points_used: null,
   cross_listed_concentration_choices: {},
+  onboarded_at: null,
+  share_bid_results: null,
 };
 
 export const academicProfileKey = (userId: string) => `academic_profile:${userId}`;
