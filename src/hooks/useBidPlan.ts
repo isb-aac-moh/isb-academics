@@ -11,11 +11,7 @@ export interface BidPlanEntry {
   actual_points: number | null;
 }
 
-// Bid mechanics from Elective Bidding FAQ / Bidding Session Summary:
-export const TOTAL_BID_POINTS = 4500;
-export const MIN_BID_PER_COURSE = 100;
-export const RESERVE_PER_REMAINING_CREDIT = 100;
-export const TOTAL_ELECTIVE_CREDITS_REQUIRED = 18; // + 1 ELP = 19 total, ELP isn't bid on
+// The points rules (total, minimum bid, reserve, credits needed) are per batch: see useCohort.
 
 export const bidPlanKey = (userId: string) => `bid_plan:${userId}`;
 
@@ -67,7 +63,7 @@ export function useBidPlan(userId: string | undefined) {
   }
 
   // Marks a planned entry as reconciled against a real result — 0 means "didn't
-  // get it" (a real winning bid is always >= MIN_BID_PER_COURSE, so 0 is a safe
+  // get it" (a real winning bid is always >= the batch's minimum bid, so 0 is a safe
   // sentinel), a positive number is what was actually paid.
   async function resolveEntry(id: string, actualPoints: number) {
     const { data, error } = await supabase

@@ -4,22 +4,49 @@ For AAC members running the app day to day. No coding knowledge assumed.
 
 There are two admin areas:
 
-- **Admin panel** at `/admin` (sidebar → Admin, at the bottom): courses, grading profiles, resources, notices, sidebar links, popups, and the bidding round settings.
+- **Admin panel** at `/admin` (sidebar → Admin, at the bottom): batches, term setup, imports, courses, grading profiles, resources, notices, sidebar links, popups, the bidding round settings and the team.
+
+Admin works on one batch at a time. The **Working on** menu at the top right picks which (for example PGP Co'27 Mohali). The Overview, Batches, Term setup, Import, Courses and Resources tabs all act on that batch. Notices, popups, sidebar links and Platform Directory or General resources are shared by every batch.
 - **Learn admin** at `/learn/admin` (inside Learn, the admin icon on the desktop): study content, questions and student progress statistics.
 
 Changes save straight to the live database. Students see them the next time they load a page. Nothing needs deploying.
 
-## Granting admin access
+## Granting admin access (Team tab)
 
-There's no button for this in the app. It's done by hand in the Supabase dashboard, on purpose: letting admins create other admins from inside a tool students also use is one click too close to casual.
+There are two kinds of access. **Admins** can use every Admin tab and Learn admin. **Leads** can do the same and also add and remove people. Only leads can grant access, and every grant and removal is recorded under **Recent changes**.
 
-1. **The person signs in once first** (Microsoft SSO, at isb-academics.vercel.app or isb-explorer; it's the same login). This creates their row in the shared `users` table.
-2. Open the [Supabase dashboard](https://supabase.com/dashboard) → the project → **Table Editor** → `users`.
-3. Find their row by email.
-4. Set `is_admin` to `true` and save.
-5. They see the Admin link, Notice Board and Learn admin on their next page load.
+1. A lead opens **Admin → Team**, types their ISB email, picks Admin or Lead, and clicks **Add**.
+2. If they have signed in before, they see the Admin link, Notice Board and Learn admin on their next page load. If they haven't, they show as "Not signed in yet" and get access the moment they first sign in.
 
-To remove access, set it back to `false`.
+To remove access, a lead clicks **remove** next to the role. A lead can't remove their own lead role; another lead has to. Keep at least two leads so access never depends on one person.
+
+The first leads are named at the end of `supabase/migrations/20261216051610_batch_admin.sql` (accounts that had signed in by then). After that, everything happens in the Team tab.
+
+## Starting a new batch (Batches tab)
+
+Do this once a year, as soon as ASA publishes the new batch's short calendar.
+
+1. **Batches → New batch:** enter the class year (e.g. 2028) and campus, pick the batch to copy from, and keep "Also copy its course list" ticked. Click **Create**. The new batch starts **switched off**, so students don't see it.
+2. **Batches → Term dates:** check every row against ISB's short calendar. Dates are copied 52 weeks on, which matched Co'28's tentative calendar exactly, but ISB can change them. "Bidding closes" is the last bidding phase for that term in ISB's long calendar; leave it blank until the long calendar is out.
+3. **Batches → Points rules:** confirm against the batch's Elective Bidding FAQ.
+4. **Term setup** shows what is still missing for each term. Work through it with the Import tab.
+5. **Batches → Switch on** when the batch's students should start using the app.
+
+A new student picks their batch the first time they sign in, from the batches that are switched on, so switch the new batch on before its students first sign in. If someone picks the wrong one, **Batches → Move a student** fixes it.
+
+## Loading a term (Import tab)
+
+Each term, ASA publishes a lineup and course outlines. The Import tab loads them without a developer.
+
+1. Pick **Course lineup**, **Outline links** or **Grading details**.
+2. Click **Copy header row** and paste it as the first row of a Google Sheet or Excel sheet. Fill one row per course.
+3. Copy the filled cells (header included) and paste them into the box. Click **Check rows**.
+4. Read the review: **New**, **Changes** (with before and after), **No change**, **Can't import** (with the reason) and, for the lineup, **Not in sheet**. Nothing is saved yet.
+5. Click **Apply**. Rows that can't be imported are skipped; fix them and paste again.
+
+For grading, **Copy AI instructions** gives a ready-made request to paste into any AI chat along with one outline PDF. Check the row it returns against the outline before pasting it in. Leave a cell blank whenever the outline doesn't say; students then see "Not stated in the outline". The review also shows last batch's grade split for the same course, as a cross-check for you only.
+
+For the lineup, **Not in sheet** lists the batch's active courses in the same terms that the sheet leaves out. Tick the box to switch them off (hidden, never deleted).
 
 ## A bidding round checklist
 
@@ -27,22 +54,23 @@ What to do in the admin panel when a round opens and closes.
 
 **Before the round**
 
-1. **Courses tab:** check the term's electives are active, with the right professor, credits and concentration tags. Compare against ASA's course lineup (links in [DATA_MODEL.md](DATA_MODEL.md#source-of-truth-for-courseprogramme-data)).
-2. **Courses tab → grading profile** for each elective, so "Your Term" and the Term Dossier have data. For a new term's Dossier, profiles are usually loaded in bulk by a migration; use the editor for corrections.
-3. **Resources tab:** file each course outline as a Course Outline resource under its course.
+1. **Import → Course lineup:** load ASA's lineup for the term (links in [DATA_MODEL.md](DATA_MODEL.md#source-of-truth-for-courseprogramme-data)). Use the Courses tab for one-off corrections.
+2. **Import → Grading details** for each elective, so "Your Term" and the Term Dossier have data. Use the Courses tab's grading editor for corrections.
+3. **Import → Outline links** for every course.
 4. **Overview tab → Term elective credit limits:** confirm the min and max for the term.
+5. **Term setup:** the term should read "Ready".
 
 **When the round opens**
 
-5. **Overview tab → Live bidding round:** switch the term on. This opens the Planner's "Live now" section and the Your Term step, and opens Bidding Pulse for that term.
-6. Optionally, **Popups tab:** add a popup pointing students to the Planner, Term Dossier or Bidding Pulse.
+6. **Overview tab → Live bidding round:** switch the term on. This opens the Planner's "Live now" section and the Your Term step, and opens Bidding Pulse for that term.
+7. Optionally, **Popups tab:** add a popup pointing students to the Planner, Term Dossier or Bidding Pulse.
 
 **When the round closes**
 
-7. **Overview tab → Live bidding round:** switch the term off. Bidding Pulse stops accepting and editing submissions for it straight away.
-8. Switch off any round-specific popup.
+8. **Overview tab → Live bidding round:** switch the term off. Bidding Pulse stops accepting and editing submissions for it straight away.
+9. Switch off any round-specific popup.
 
-The Credit Tracker's "Did you get these?" prompt appears by itself once a term's calendar end date passes. There's nothing to switch on for it.
+The Credit Tracker's "Did you get these?" prompt appears by itself the day after the term's "Bidding closes" date (Batches → Term dates), or after the term ends if that date is blank. There's nothing to switch on for it.
 
 ## Overview tab
 
@@ -141,8 +169,8 @@ On a phone, Learn admin is only reachable by typing `/learn/admin`; there's no l
 These have no admin screen:
 
 - Faculty profiles and ratings (loaded from ASA's pages by migration).
-- The term calendar dates the Credit Tracker uses (`src/lib/termCalendar.ts`), which must be updated for the next cohort.
-- Bulk course or grading-profile loads for a new term, and a new Term Dossier's data.
+- Letting an address that isn't `@isb.edu` sign in (the check is in `src/hooks/useAuth.ts`).
+- The Flexi Core options in the Planner's Background step (`src/lib/options.ts`).
 - New Learn courses and bulk question content.
 - Launching the Notice Board.
 

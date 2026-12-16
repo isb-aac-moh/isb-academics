@@ -53,7 +53,7 @@ const MASTERY_COLS =
 const MATERIAL_COLS = "id, course_id:course_code, session, title, kind, storage_path, sort_order";
 
 /** Every course with practice content, including disabled ones — admin needs to see those too.
-    Name and code come from the shared bidding catalogue rather than being duplicated here.
+    Name and code come from course_codes, the code list every batch shares, rather than being duplicated here.
     `has_practice` is derived from the questions rather than stored, so it can never disagree with
     the content: a course whose questions are all `short_answer` has nothing Smart Practice can
     play, and every screen that offers practice reads this one field to decide. */
@@ -61,7 +61,7 @@ export async function fetchCourses(): Promise<Course[]> {
   const [courses, playable] = await Promise.all([
     supabase
       .from("learn_courses")
-      .select("course_code, total_sessions, enabled, sort_order, courses!inner(name, code, term)")
+      .select("course_code, total_sessions, enabled, sort_order, course_codes!inner(name, code, term)")
       .order("sort_order"),
     supabase.from("learn_questions").select("course_code").neq("type", "short_answer"),
   ]);
@@ -70,7 +70,7 @@ export async function fetchCourses(): Promise<Course[]> {
 
   const withPractice = new Set((playable.data ?? []).map((row) => row.course_code as string));
   return (courses.data ?? []).map((row) => {
-    const course = row.courses as unknown as { name: string; code: string | null; term: string };
+    const course = row.course_codes as unknown as { name: string; code: string | null; term: string };
     return {
       id: row.course_code as string,
       name: course.name,

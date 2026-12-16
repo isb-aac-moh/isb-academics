@@ -6,7 +6,7 @@ import { DEMO_USER_ID } from "./demoMode";
 import { fakePulseResults, fakePulseHistograms } from "./devFixtures";
 import type {
   Course, GatingCoreCourse, Faculty, CourseFaculty, FacultyRating, CourseGradingProfile,
-  Resource, Notification, User, StudentAcademicProfile, AppSettings, PulseCheckSubmission,
+  Resource, Notification, User, StudentAcademicProfile, PulseCheckSubmission,
 } from "../types";
 import type { BidPlanEntry } from "../hooks/useBidPlan";
 import type { ActualEnrollment } from "../hooks/useActualEnrollments";
@@ -18,7 +18,8 @@ export const DEMO_USER: User = {
   is_admin: true,
 };
 
-export const DEMO_COURSES: Course[] = [
+// demoSeed adds cohort_id, so the batch lives in one place (DEMO_COHORT).
+export const DEMO_COURSES: Omit<Course, "cohort_id">[] = [
   // Core, Term 1-3 — not bid on.
   { id: "c-core-t1-1", code: "MGEC1", name: "Managerial Economics", professor: "Prof. R. Iyer", term: "Term 1", credits: 1, concentration_areas: [], industry_specializations: [], is_active: true, is_core: true, academic_area: "ECON", academic_associates: [], overview_video_url: null },
   { id: "c-core-t1-2", code: "FRAC1", name: "Financial Reporting & Analysis", professor: "Prof. S. Menon", term: "Term 1", credits: 1, concentration_areas: [], industry_specializations: [], is_active: true, is_core: true, academic_area: "FINC", academic_associates: [], overview_video_url: null },
@@ -126,13 +127,19 @@ export const DEMO_NOTIFICATIONS: Notification[] = [
   { id: "n-3", title: "Faculty ratings updated", body: "AY 2025-26 faculty ratings have been added to Course Resources.", tag: "Info", pinned: false, created_at: "2026-08-20T09:00:00Z" },
 ];
 
-export const DEMO_APP_SETTINGS: AppSettings = {
-  id: true,
-  live_bidding_terms: ["Term 5"],
-  pulse_check_cutoff: "2026-09-20T00:00:00Z",
-  term_credit_limits: {},
-  updated_at: "2026-09-01T00:00:00Z",
+// Rows shaped like the real cohorts and cohort_terms tables; demoSeed's my_cohort handler joins them.
+export const DEMO_COHORT = {
+  id: "pgp-2027-mohali", name: "PGP Co'27 Mohali", class_year: 2027, campus: "mohali",
+  total_bid_points: 4500, min_bid: 100, reserve_per_credit: 100, elective_credits_required: 18,
+  live_bidding_terms: ["Term 5"], term_credit_limits: {}, is_active: true,
 };
+
+export const DEMO_COHORT_TERMS = [
+  ["Term 1", "2026-04-20", "2026-05-31"], ["Term 2", "2026-06-01", "2026-07-12"], ["Term 3", "2026-07-13", "2026-08-23"],
+  ["Block Week 1", "2026-08-24", "2026-08-30"], ["Block Week 2", "2026-08-31", "2026-09-06"],
+  ["Term 4", "2026-09-07", "2026-10-18"], ["Term 5", "2026-10-19", "2026-11-29"], ["Term 6", "2026-12-21", "2027-01-31"],
+  ["Block Week 3", "2027-02-01", "2027-02-07"], ["Block Week 4", "2027-02-08", "2027-02-14"], ["Term 7", "2027-02-15", "2027-03-28"],
+].map(([term, starts_on, ends_on]) => ({ cohort_id: DEMO_COHORT.id, term, starts_on, ends_on, bidding_closes_on: null }));
 
 export const DEMO_ACADEMIC_PROFILE: StudentAcademicProfile = {
   user_id: DEMO_USER_ID,

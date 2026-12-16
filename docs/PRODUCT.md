@@ -42,7 +42,7 @@ Rules:
 - **GPA** uses ISB's grade points (A=4, A-=3.5, B=3, B-=2.5, C=2, C-=1.5, D=1, F=0), weighted by credits. Pass/Fail courses are left out. C, B and A- were checked against a real transcript; the others follow the same step.
 - **Bid points remaining** = 4,500 − points spent − exchange points − reserve. The reserve is 100 points for each credit still needed to reach 18. Going negative is a warning, not a block.
 - **Elective credits** count the Flexi Core course a student converted to an elective (only the third pick in a term converts) plus courses in biddable terms.
-- **Term end dates** come from ISB's Co'27 calendar, hardcoded in `src/lib/termCalendar.ts`.
+- **Term dates and points rules** belong to the student's batch, stored in the `cohorts` and `cohort_terms` tables. Co'27's come from ISB's Co'27 calendar and the Elective Bidding FAQ.
 
 ## Bidding Planner (`/planner/:step`)
 
@@ -157,7 +157,8 @@ Admins can show a one-off dialog on any page, for example to point students at L
 
 ## Signing in
 
-- **Sign in with Microsoft SSO** (the normal path) or **email me a magic link**. Both only accept `@isb.edu` addresses; anything else is signed straight back out.
+- **Sign in with Microsoft SSO** (the normal path) or **email me a magic link**. Only `@isb.edu` addresses, plus the exact addresses in the `allowed_outside_emails` table, can create an account; the database refuses anything else.
+- **First sign-in:** a new account picks its batch from the batches AAC has switched on ("Which batch are you in?"). After that only an admin can move it (Admin → Batches → Move a student).
 - The login is shared with `isb-explorer`, the campus-life app. Signing in to one signs you in to the other in the same browser.
 - A student who has signed in but has no account row yet sees "Account not set up yet" and is asked to sign in to isb-explorer first or contact AAC.
 
@@ -175,7 +176,7 @@ The app is a Progressive Web App. On iOS (Safari, Share, Add to Home Screen) or 
 | Learn courses switched off | "Coming soon" | Can open them, marked Preview |
 | Sidebar links marked admin-only | Hidden | Shown |
 
-Admin access is granted by hand in the Supabase dashboard, never from inside the app. See [ADMIN_GUIDE.md](ADMIN_GUIDE.md#granting-admin-access).
+AAC leads grant and remove admin access in Admin → Team, and every change is logged. See [ADMIN_GUIDE.md](ADMIN_GUIDE.md#granting-admin-access-team-tab). Students see only their own batch's courses, dates and rules.
 
 ## What we measure
 

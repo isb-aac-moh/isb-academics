@@ -1,6 +1,6 @@
 # Data Model
 
-All tables live in the Supabase project shared with `isb-explorer`. Every schema change is a timestamped file in `supabase/migrations/`, and those files are the source of truth. This doc is a readable summary, current as of `20261030100300_term6_bidding_live.sql` (2026-10-30).
+All tables live in the Supabase project shared with `isb-explorer`. Every schema change is a timestamped file in `supabase/migrations/`, and those files are the source of truth. This doc is a readable summary, current as of `20261216050018_cohorts.sql` (2026-12-16).
 
 To apply migrations: `supabase db push`, with the CLI linked via `supabase link --project-ref ujnrgvmbahbepdnahtle`. Always use the CLI, never the dashboard's SQL editor, or the migration history drifts. See [ARCHITECTURE.md](ARCHITECTURE.md#database-changes).
 
@@ -21,7 +21,10 @@ To apply migrations: `supabase db push`, with the CLI linked via `supabase link 
 | Content | `notifications` | Notice Board posts | Everyone / admins |
 | Content | `nav_links` | Admin-managed extra sidebar links | By visibility / admins |
 | Content | `dashboard_popups` | Admin-authored popups | Everyone / admins |
-| Settings | `app_settings` | Single row: live bidding round, term credit limits | Everyone / admins |
+| Settings | `cohorts`, `cohort_terms` | One row per batch: points rules, live bidding round, term credit limits; its term dates | Signed-in users / admins |
+| Catalogue | `course_codes` | One row per course code, shared by every batch; Learn links here | Signed-in users / trigger |
+| Access | `user_roles`, `admin_change_log` | Admin and lead roles; a record of admin changes | Admins read / functions and triggers write |
+| Settings | `app_settings` | Retired 2026-12-16; nothing reads it | Everyone / admins |
 | Learn | `learn_*` (10 tables) + `course-materials` bucket | Study content and per-student progress | See [Learn tables](#learn-tables) |
 
 ## Source of truth for course/programme data
@@ -36,15 +39,18 @@ To apply migrations: `supabase db push`, with the CLI linked via `supabase link 
 - [Course lineup, Mohali 2026-27](https://isbhydmoh.sharepoint.com/sites/atrium/Programmes/PGP/ASA-PGP-2026-27/Mohali-2026-27/Pages/Lineup_Mohalil_2026-27_Core_and_Elective.aspx): faculty, academic area, associates, outline and overview video per course.
 - Atrium Faculty list (`/sites/atrium/Lists/Faculty`) and ASA's FacultyRatings pages (`/teams/Atrium2/ASA/FacultyRatings`): professor profiles and ratings.
 
-## `users` (owned by isb-explorer, not this app)
+## `users`
 
-isb-academics reads and updates this table but doesn't own its schema. Relevant columns:
+Created by isb-explorer, which is retired; this app now owns it. Rows are created only by `handle_new_user()` when Supabase Auth creates an account, and that function refuses any address that isn't `@isb.edu` or listed in `allowed_outside_emails`. Since 2026-12-16 the app has no insert, update or delete rights on the table: before that, the inherited policies let anyone set `is_admin` on their own row. The functions below do the few writes needed. Relevant columns:
 
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid | Matches `auth.users.id` |
 | `name`, `email` | text | |
-| `is_admin` | boolean | **The only access-control flag in the whole app.** Gates the Admin panel, Learn admin, Notice Board, admin-only sidebar links, and every admin write policy. See [ADMIN_GUIDE.md](ADMIN_GUIDE.md#granting-admin-access) for how to set it. |
+| `is_admin` | boolean | Gates the Admin panel, Learn admin, Notice Board, admin-only sidebar links, and every admin write policy. Kept in step with `user_roles` by a trigger; never set it directly. See [ADMIN_GUIDE.md](ADMIN_GUIDE.md#granting-admin-access-team-tab). |
+| `cohort_year`, `campus` | integer, text | The user's batch (matched to `cohorts.class_year` and `campus`). Null until the person picks a batch at first sign-in (`set_my_cohort()`); admins change it with `set_user_cohort()`. All accounts before 2026-12-16 are 2027, `mohali`. |
+
+`pending_roles` (email, role) holds roles named in Admin → Team for someone who hasn't signed in yet; `handle_new_user()` applies them when the account is created. `allowed_outside_emails` lists the exact non-`@isb.edu` addresses allowed to sign in. Neither table is readable from the app; only functions use them.
 
 ## `courses`
 
@@ -53,7 +59,7 @@ The full catalogue. First seeded in July 2026 with 132 rows (121 electives and F
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid PK | |
-| `code` | text, **unique** | e.g. `FSAN`, `FCRV`. Unique constraint added specifically to support `on conflict (code) do update` upserts when re-loading catalog data. |
+| `code` | text | e.g. `FSAN`, `FCRV`. Unique within a batch (`cohort_id, code`) since 2026-12-16; it was unique overall before. References `course_codes(code)`. |
 | `name` | text | |
 | `professor` | text | Display string, e.g. `"Ashwini Chhatre / Pankaj Kumar"`. The structured version (per-person sessions, affiliation, ratings) lives in `course_faculty` and `faculty` below. `"TBD"` means ASA hasn't named anyone yet: 16 active electives as of 2026-09-11. |
 | `term` | text | One of `Term 1`–`Term 7`, `Block Week 1`–`Block Week 4`. Not a Postgres enum — validated only in the TypeScript `TermCode` type. |
@@ -119,7 +125,7 @@ The student's own bid-points ledger — never submitted anywhere, purely a perso
 | `course_id` | uuid, FK → `courses.id`, nullable | Nullable via `on delete set null` — if a course is ever hard-deleted, existing plan entries survive with a dangling reference rather than cascading away. |
 | `term` | text | Denormalized copy of the course's term at time of adding — not re-derived live. |
 | `planned_points` | integer | |
-| `actual_points` | integer, nullable | `null` = unresolved. Written by the Credit Tracker's reconciliation queue (`resolveEntry` in `useBidPlan.ts`) once a term's bidding round has ended (per `termCalendar.ts` real dates): a positive number is what was actually paid, `0` is the sentinel for "resolved, didn't get it" (a real winning bid is always ≥ `MIN_BID_PER_COURSE`). See `pendingReconciliations()` in `lib/creditProgress.ts`. |
+| `actual_points` | integer, nullable | `null` = unresolved. Written by the Credit Tracker's reconciliation queue (`resolveEntry` in `useBidPlan.ts`) once a term's bidding round has ended (per the batch's `cohort_terms` dates): a positive number is what was actually paid, `0` is the sentinel for "resolved, didn't get it" (a real winning bid is always ≥ the batch's minimum bid). See `pendingReconciliations()` in `lib/creditProgress.ts`. |
 
 Credit math (`lib/creditProgress.ts`) sums real `courses.credits` for both planned bid entries and the mandatorily-converted Flexi elective (`totalElectiveCreditsSecured`) — the earlier "1 entry = 1 credit" approximation was corrected once it became clear it fed directly into the bid-points reserve rule (`computeBidBudget`).
 
@@ -189,7 +195,7 @@ Bidding Pulse: a student's voluntary estimate of how many points they'll bid on 
 **RLS is the safety design**, not an afterthought:
 
 - **Students can only select their own rows.** There is no admin read policy and no way for anyone else to read another student's estimate.
-- **Insert, update and delete are allowed only while the row's `term` is in `app_settings.live_bidding_terms`.** This replaced a separate `pulse_check_cutoff` date in `20260804131655`: that date had to be kept in sync by hand, went stale when Term 4 went live, and blocked every submission. The live-round toggle is now the single signal for both the UI and the database.
+- **Insert, update and delete are allowed only while the row's `term` is live for the course's batch (`cohorts.live_bidding_terms`), and only on courses in the student's own batch.** Until 2026-12-16 this read `app_settings.live_bidding_terms`. This replaced a separate `pulse_check_cutoff` date in `20260804131655`: that date had to be kept in sync by hand, went stale when Term 4 went live, and blocked every submission. The live-round toggle is now the single signal for both the UI and the database.
 - **Inserts must have `edit_count = 0`. Updates are allowed while `edit_count < 3`.** Known gap: the update policy only checks the new value is at most 3, not that it went up, so a hand-crafted request could reset the counter, and remove-then-resubmit also starts again at 0. The app always increments, so this only matters against someone deliberately bypassing the UI. See [ROADMAP.md](ROADMAP.md#known-bugs-and-rough-edges).
 - **Removing a submission** is allowed while the term is live.
 
@@ -202,9 +208,38 @@ The UI currently shows the min-max range, count and histogram; the quartiles are
 
 **Why this exists despite a similar idea being cut:** see [ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about). The threshold and own-rows-only reading are the conditions that decision was made on.
 
-## `app_settings`
+## `cohorts` and `cohort_terms`
 
-A single-row table (`id boolean primary key`, must be `true`). Readable by everyone, writable by admins. Read by `useAppSettings`.
+A batch is one class year on one campus. Added in `20261216050018_cohorts.sql`, which created `pgp-2027-mohali` with the values the app used until then. Readable by signed-in users, writable by admins.
+
+| `cohorts` column | Notes |
+|---|---|
+| `id` | Slug, e.g. `pgp-2027-mohali` |
+| `class_year`, `campus` | Unique together. Matched against `users.cohort_year` and `users.campus` (spelled `mohali`) |
+| `total_bid_points`, `min_bid`, `reserve_per_credit`, `elective_credits_required` | Co'27: 4,500, 100, 100, 18 (Elective Bidding FAQ) |
+| `live_bidding_terms` | Set from Admin → Overview. Drives the Planner's "Live now", the Your Term step, Bidding Pulse and the Pulse RLS policies |
+| `term_credit_limits` | Min and max elective credits per term, edited in Admin → Overview |
+| `is_active` | Whether the batch is in use |
+
+`cohort_terms` has one row per batch and term: `starts_on`, `ends_on` (from ISB's short calendar), and `bidding_closes_on`, the last bidding phase in ISB's long calendar (Phase 3 post-sample drop for Terms 4-7; for Co'27, Phase 4 add for Block Weeks 1-2 and Phase 2 for Block Weeks 3-4). The Credit Tracker asks "Did you get these?" the day after it. When it is null (Terms 1-3, which have no bidding), the round counts as over when the term ends.
+
+`courses.cohort_id` says which batch a course row belongs to; every course existing on 2026-12-16 belongs to `pgp-2027-mohali`. Each batch has its own row per course, so `(cohort_id, code)` is unique and `code` alone is not (`20261216051610_batch_admin.sql`). Students only ever load their own batch's rows (`useCourses`). Grading profiles, outline resources, faculty links, bids, enrolments and Pulse answers all hang off a course row, so they are per batch too.
+
+`course_codes` (code, name, term) is the list of codes every batch shares. Learn's eight tables reference `course_codes(code)` instead of `courses(code)`, and `courses.code` references it as well. A trigger on `courses` adds new codes and keeps each code's name and term at their latest edit.
+
+`resources.cohort_id` is set for a whole-term resource with no course, so it shows to one batch only. A course resource follows its course; Platform Directory and General resources have no batch and show to everyone.
+
+Functions: `my_cohort_id()` (security definer) returns the caller's batch if it is switched on (`is_active`); `my_cohort()` returns that batch with its terms, and is what `useCohort` calls. `create_cohort(name, class_year, campus, source, copy_courses)` is Admin's "New batch": admins only, it copies the source batch's rules, its term dates moved 52 weeks on, and optionally its active courses with professor TBD, into a new batch that starts switched off. The Pulse statistics functions count only the caller's batch, since "Term 6" names a different term in every batch.
+
+## `user_roles` and `admin_change_log`
+
+`user_roles` (user_id, role, granted_by, granted_at) holds `aac_admin` and `aac_lead`. A trigger keeps `users.is_admin` true exactly when a user has one of them, so every admin policy that checks `is_admin` works unchanged. Admins can read the table; nobody writes it directly. Leads use `grant_role(email, role)` and `revoke_role(user_id, role)`, and `list_team()` returns the team to admins. All existing admins became `aac_admin` on 2026-12-16; the first leads are named at the end of that migration.
+
+`admin_change_log` records every insert, update and delete on `cohorts`, `cohort_terms`, `courses`, `course_grading_profiles`, `resources` and `user_roles`: when, who (`actor`), the table, and the row before and after. Admins can read it (Admin → Team); triggers are the only writers.
+
+## `app_settings` (retired)
+
+A single-row table (`id boolean primary key`, must be `true`). Nothing reads it since 2026-12-16; its live round and credit limits were copied into `cohorts`. Drop it after a round has run on the new tables.
 
 | Column | Type | Used? | Notes |
 |---|---|---|---|
@@ -212,7 +247,7 @@ A single-row table (`id boolean primary key`, must be `true`). Readable by every
 | `term_credit_limits` | jsonb | **Yes** | Min and max elective credits per term, e.g. `{"Term 4": {"min": 3, "max": 4}}`. Seeded from FAQ Q9: Term 4 and 6 3-4, Term 5 and 7 3-5, Block Weeks 0-1. Admin → Overview edits it. The Planner blocks adding a course past a term's max; Bid Budget flags a term under its min. |
 | `updated_at` | timestamptz | | |
 | `pulse_check_cutoff` | timestamptz | No | Obsolete since `20260804131655`. Still present in the table and the TypeScript `AppSettings` type. |
-| `current_terms`, `closed_bidding_terms` | text[] | No | Added in `20260803111854` for a planned "which bids are closed" flow. Nothing reads them. The Credit Tracker's reconciliation uses calendar dates from `termCalendar.ts` instead. |
+| `current_terms`, `closed_bidding_terms` | text[] | No | Added in `20260803111854` for a planned "which bids are closed" flow. Nothing reads them. The Credit Tracker's reconciliation uses `cohort_terms` dates instead. |
 
 ## `dashboard_popups`
 
@@ -415,5 +450,8 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 40. `seed_term6_course_outline_resources` (2026-10-30) -- outline links for all 21 Term 6 electives, plus the Term 6 Dossier in the Platform Directory.
 41. `seed_term6_grading_profiles` (2026-10-30) -- grading profiles, group rules and attendance for all 21 Term 6 electives, read from the outlines.
 42. `term6_bidding_live` (2026-10-30) -- Term 6 set as the live bidding round (Term 5 off) and a Term 6 bidding popup.
+43. `cohorts` (2026-12-16) -- `cohorts` and `cohort_terms`, `courses.cohort_id`, `my_cohort()`; Pulse policies and statistics scoped to the student's batch; `app_settings` retired.
+44. `batch_admin` (2026-12-16) -- `course_codes` (Learn now references it), one course row per batch, `resources.cohort_id`, `create_cohort()`, `user_roles` with `grant_role()` and `revoke_role()`, and `admin_change_log`.
+45. `access_and_batch_choice` (2026-12-16) -- no app writes to `users`; sign-up refused for addresses outside `@isb.edu` and `allowed_outside_emails`; `pending_roles`; `users.cohort_year` and `campus` lose their defaults; `set_my_cohort()` and `set_user_cohort()`.
 
 If you're debugging something that references an older shape (e.g. `resources.category`), check this list — it was real, then removed.

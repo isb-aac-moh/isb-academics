@@ -5,7 +5,7 @@
  * Search is simple text matching for now — title, course name/code, professor.
  * (An NLP/AI-assisted version is a planned follow-up, not built yet.)
  */
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { usePostHog } from "@posthog/react";
 import { Search, X, ExternalLink, FileText, Pin, ChevronRight } from "lucide-react";
@@ -18,13 +18,14 @@ import { useFaculty, type CourseFacultyEntry } from "../hooks/useFaculty";
 import { RatingBadge } from "../components/FacultySection";
 import { CourseDetailModal, ResourceRow } from "../components/CourseDetailModal";
 import { ALL_TERMS, RESOURCE_TABS, buildPopulatedTabs, sortPinned } from "../lib/options";
-import { getCurrentTermCode } from "../lib/termCalendar";
+import { getCurrentTermCode } from "../lib/cohort";
+import { useCohort } from "../hooks/useCohort";
 import type { Resource, Course } from "../types";
 
 const CARD_TINTS = [COLOR.navyTint, COLOR.amberTint, COLOR.greenTint, COLOR.bgSoft];
 
 export default function CourseResources() {
-  const { resources, loading: resourcesLoading } = useResources();
+  const { resources: allResources, loading: resourcesLoading } = useResources();
   const { courses, loading: coursesLoading } = useCourses();
   const { byCourse: facultyByCourse } = useFaculty();
   const [params, setParams] = useSearchParams();
@@ -50,13 +51,24 @@ export default function CourseResources() {
   // now (per the official academic calendar), so a student doesn't land on an
   // unfiltered wall of every course ISB offers. Only applies on a fresh load —
   // explicitly clearing to "All terms" removes the param and stays cleared
-  // until the next fresh visit.
+  // until the next fresh visit. Waits for the batch's term dates, then runs once.
+  const { cohort } = useCohort();
+  const termDefaulted = useRef(false);
+
+  // Only this student's batch: a course resource follows its course, a whole-term one carries its
+  // batch, and Platform Directory and General ones (no batch) are for everyone.
+  const resources = useMemo(() => {
+    const mine = new Set(courses.map((c) => c.id));
+    return allResources.filter((r) => (r.course_id ? mine.has(r.course_id) : !r.cohort_id || r.cohort_id === cohort?.id));
+  }, [allResources, courses, cohort]);
   useEffect(() => {
+    if (!cohort || termDefaulted.current) return;
+    termDefaulted.current = true;
     if (params.has("term")) return;
-    const current = getCurrentTermCode();
+    const current = getCurrentTermCode(cohort.terms);
     if (current) setParam("term", current, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [cohort]);
 
   const hasFilters = q.trim() !== "" || termFilter !== "all" || typeFilter !== "all" || kindFilter !== "all";
 

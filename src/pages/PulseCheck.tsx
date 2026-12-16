@@ -19,9 +19,9 @@ import { COLOR, FONT } from "../lib/theme";
 import { PageSkeleton } from "../components/Skeleton";
 import { ModalCard } from "../components/ModalCard";
 import { useCourses } from "../hooks/useCourses";
-import { useAppSettings } from "../hooks/useAppSettings";
+import { useCohort } from "../hooks/useCohort";
+import NoCohortNotice from "../components/NoCohortNotice";
 import { usePulseCheck, PULSE_CHECK_MIN_RESPONDENTS, PULSE_CHECK_MAX_EDITS } from "../hooks/usePulseCheck";
-import { MIN_BID_PER_COURSE, TOTAL_BID_POINTS } from "../hooks/useBidPlan";
 import { fakePulseResults, fakePulseHistograms } from "../lib/devFixtures";
 import type { User, Course, PulseCheckSubmission, PulseCheckResult, PulseCheckHistogramBucket } from "../types";
 
@@ -30,13 +30,15 @@ const FAIR_USE_NOTE = "Bid what you'd actually pay — it only works if it's rea
 export default function PulseCheck() {
   const { user } = useOutletContext<{ user: User }>();
   const { courses, loading: coursesLoading } = useCourses();
-  const { liveBiddingTerms, loading: settingsLoading } = useAppSettings();
+  const { cohort, loading: cohortLoading } = useCohort();
+  const liveBiddingTerms = cohort?.liveBiddingTerms ?? [];
   const { ownSubmissions, results, histograms, loading: pulseLoading, submitError, submit, edit, remove } = usePulseCheck(user.id, liveBiddingTerms);
   const posthog = usePostHog();
 
-  if (coursesLoading || settingsLoading || pulseLoading) {
+  if (coursesLoading || cohortLoading || pulseLoading) {
     return <PageSkeleton variant="dashboard" />;
   }
+  if (!cohort) return <NoCohortNotice />;
 
   return (
     <div className="min-h-screen pb-24" style={{ background: COLOR.bg }}>
@@ -348,12 +350,14 @@ function SubmitForm({
   onCancel?: () => void;
 }) {
   const [courseId, setCourseId] = useState(initialCourseId ?? "");
-  const [points, setPoints] = useState(initialPoints ?? MIN_BID_PER_COURSE);
+  // Already loaded by the page before this form renders, so this reads the cached batch.
+  const { minBid, totalBidPoints } = useCohort().cohort ?? { minBid: 0, totalBidPoints: 0 };
+  const [points, setPoints] = useState(initialPoints ?? minBid);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const selectedCourse = courses.find((c) => c.id === courseId);
-  const valid = courseId !== "" && points >= MIN_BID_PER_COURSE && points <= TOTAL_BID_POINTS;
+  const valid = courseId !== "" && points >= minBid && points <= totalBidPoints;
 
   async function handleConfirm() {
     setSubmitting(true);
@@ -380,8 +384,8 @@ function SubmitForm({
         </select>
         <input
           type="number"
-          min={MIN_BID_PER_COURSE}
-          max={TOTAL_BID_POINTS}
+          min={minBid}
+          max={totalBidPoints}
           value={points}
           onChange={(e) => setPoints(Number(e.target.value))}
           style={{ width: 90, padding: "8px 10px", borderRadius: 7, border: `1px solid ${COLOR.border}`, fontSize: 13, fontFamily: FONT.sans }}
@@ -407,7 +411,7 @@ function SubmitForm({
         )}
       </div>
       <p style={{ fontSize: 11, color: COLOR.ink3, fontFamily: FONT.sans, marginTop: 6 }}>
-        One submission per course, min {MIN_BID_PER_COURSE} pts. Editable up to {PULSE_CHECK_MAX_EDITS} times, removable anytime.
+        One submission per course, min {minBid} pts. Editable up to {PULSE_CHECK_MAX_EDITS} times, removable anytime.
       </p>
 
       {confirming && selectedCourse && (

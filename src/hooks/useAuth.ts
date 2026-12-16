@@ -27,9 +27,17 @@ export async function signInWithAzure(): Promise<string | null> {
   return error?.message ?? null;
 }
 
+// Any @isb.edu address, plus these exact ones. The database enforces the same rule when an account
+// is created (email_allowed(), table allowed_outside_emails); this copy only gives a quick message.
+const ALLOWED_OUTSIDE_EMAILS = ["isb.aac.moh@gmail.com", "eshan_jain2027@pgp.isb.edu"];
+export const isAllowedEmail = (email: string) => {
+  const e = email.trim().toLowerCase();
+  return e.endsWith("@isb.edu") || ALLOWED_OUTSIDE_EMAILS.includes(e);
+};
+
 export async function sendMagicLink(email: string): Promise<string | null> {
   const trimmed = email.trim().toLowerCase();
-  if (!trimmed.endsWith("@isb.edu")) {
+  if (!isAllowedEmail(trimmed)) {
     return "Only @isb.edu email addresses are allowed.";
   }
   const { error } = await supabase.auth.signInWithOtp({
@@ -86,7 +94,7 @@ export function useAuth() {
 
   // Same gate as isb-explorer — reuses the same `users` table and SSO tenant
   async function gateAndLoadProfile(email: string | undefined, uid: string) {
-    if (!email || !email.toLowerCase().endsWith("@isb.edu")) {
+    if (!email || !isAllowedEmail(email)) {
       console.warn("[auth] non-ISB email signed in, signing out:", email);
       await supabase.auth.signOut();
       setUser(null);

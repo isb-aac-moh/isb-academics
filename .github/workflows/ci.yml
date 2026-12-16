@@ -23,5 +23,8 @@ jobs:
       # are warnings here on purpose; see the comment in eslint.config.js.
       - run: npm run lint
 
+      # Checks on the credit, points and GPA maths students bid with (src/lib/*.test.ts).
+      - run: npm test
+
       # `build` runs `tsc -b` first, so this also typechecks.
       - run: npm run build

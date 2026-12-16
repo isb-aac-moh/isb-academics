@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { parseSheet } from "./sheet";
+import { planGrading, planLineup, planOutlines } from "./importPlan";
+import type { Course, CourseGradingProfile, Resource } from "../types";
+
+const course = (id: string, code: string, term: string, over: Partial<Course> = {}): Course => ({
+  id, code, name: code + " name", professor: "TBD", term: term as Course["term"], credits: 1, concentration_areas: [], industry_specializations: [],
+  is_active: true, is_core: false, academic_area: null, academic_associates: [], overview_video_url: null, cohort_id: "b", ...over,
+});
+const COURSES = [course("1", "FSAN", "Term 6"), course("2", "MKTR", "Term 6"), course("3", "OLD", "Term 6", { is_active: false }), course("4", "STRG", "Term 2")];
+
+describe("lineup import", () => {
+  const sheet = parseSheet([
+    "Code\tName\tTerm\tCredits\tProfessor\tConcentrations",
+    "fsan\tFSAN name\tTerm 6\t1\tA Prof\tFinance",
+    "NEW1\tNew course\tTerm 6\t0.5\t\t",
+    "OLD\tOLD name\tTerm 6\t1\tTBD\t",
+    "BAD\tBad\tTerm 9\tzero\t\tAstrology",
+  ].join("\n"));
+  const plan = planLineup(sheet.headers, sheet.rows, COURSES);
+  const by = (code: string) => plan.rows.find((r) => r.code === code)!;
+
+  it("finds changes by code, case-insensitively, and only for columns in the sheet", () => {
+    expect(by("FSAN").status).toBe("changed");
+    expect(by("FSAN").patch).toEqual({ professor: "A Prof", concentration_areas: ["Finance"] });
+  });
+  it("adds new courses with TBD for a blank professor", () => {
+    expect(by("NEW1")).toMatchObject({ status: "new", patch: { code: "NEW1", credits: 0.5, professor: "TBD", is_active: true } });
+  });
+  it("switches a course back on when the sheet lists it", () => {
+    expect(by("OLD").patch).toEqual({ is_active: true });
+  });
+  it("rejects bad rows with every reason", () => {
+    expect(by("BAD").status).toBe("error");
+    expect(by("BAD").notes).toHaveLength(3);
+  });
+  it("offers to switch off courses in the same terms that the sheet leaves out", () => {
+    expect(by("MKTR")).toMatchObject({ status: "missing", patch: { is_active: false } });
+    expect(plan.rows.find((r) => r.code === "STRG")).toBeUndefined();
+  });
+  it("refuses a sheet without the required columns", () => {
+    expect(planLineup(["code", "name"], [], COURSES).columnsMissing).toEqual(["term", "credits"]);
+  });
+});
+
+describe("outline import", () => {
+  const existing = [{ id: "r1", course_id: "1", resource_type: "Course Outline", url: "https://old" } as Resource];
+  it("adds, updates or skips, and flags codes not in the batch", () => {
+    const s = parseSheet("code,outline_url\nFSAN,https://new\nMKTR,example.com/x.pdf\nNOPE,https://x");
+    const rows = planOutlines(s.headers, s.rows, COURSES, existing).rows;
+    expect(rows.map((r) => r.status)).toEqual(["changed", "new", "error"]);
+    expect(rows[0].patch).toMatchObject({ url: "https://new", resourceId: "r1" });
+    expect(rows[1].patch?.url).toBe("https://example.com/x.pdf");
+  });
+});
+
+describe("grading import", () => {
+  const head = "code\tparticipation_pct\tindividual_pct\tgroup_pct\texam_pct\tmidterms\tendterms\tquizzes\tcross_section\tattendance\tabout";
+  const last = { grade_participation_pct: 10, grade_individual_pct: 40, grade_group_pct: 30, grade_exam_pct: 20 } as CourseGradingProfile;
+
+  it("builds a profile, keeps blanks as not stated, and shows last batch's split", () => {
+    const s = parseSheet(`${head}\nFSAN\t15\t35\t20\t30\t1\t1\t0\t\t\tCases on valuation`);
+    const [row] = planGrading(s.headers, s.rows, COURSES, new Map(), () => last).rows;
+    expect(row.status).toBe("new");
+    expect(row.patch).toMatchObject({ grade_exam_pct: 30, exam_quiz_count: 0, cross_section: null, attendance: null, brief: [{ label: "About", text: "Cases on valuation" }] });
+    expect(row.notes.some((n) => n.startsWith("Last batch: 10/40/30/20"))).toBe(true);
+  });
+
+  it("rejects a split that doesn't add to 100 and unknown attendance values", () => {
+    const s = parseSheet(`${head}\nFSAN\t10\t10\t10\t10\t1\t1\t0\tyes\tsometimes\t`);
+    const [row] = planGrading(s.headers, s.rows, COURSES, new Map(), () => undefined).rows;
+    expect(row.status).toBe("error");
+    expect(row.notes).toEqual(["Grade split adds to 40, not 100", expect.stringMatching(/^Attendance should be one of/)]);
+  });
+});

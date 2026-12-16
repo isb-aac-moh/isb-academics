@@ -101,12 +101,13 @@ src/
     TermDossier, TermFourDossier, TermFourBiddingQA, NoticeBoard,
     AdminPage, Login
     planner/              The five planner steps + TermGlance
+    admin/                Batches, Term setup, Import and Team tabs
   hooks/                One hook per data source (useCourses, useBidPlan, ...)
   lib/                  Pure logic and constants
     supabase.ts           The single Supabase client
     theme.ts, options.ts  Design tokens, fixed option lists
     creditProgress.ts     Credit, reserve and budget maths
-    termCalendar.ts       Co'27 term dates
+    cohort.ts             A batch's term dates and points rules, and date helpers
     workloadRadar.ts      avg() helper (the radar and workload score are no longer shown)
     relevance.ts          Soft relevance tags
     lazyWithReload.ts     Stale-chunk recovery
@@ -168,9 +169,10 @@ Every kind of server data has one small hook in `src/hooks/` that owns a `useSta
 | `useAuth` | Supabase Auth, `users` |
 | `useCourses` | `courses` (active only unless admin asks for all), `gating_core_courses` |
 | `useAcademicProfile` | `student_academic_profiles` (optimistic save with rollback) |
-| `useBidPlan` | `bid_plan_entries`; also holds bidding constants (4,500 points, 100 minimum, 100 reserve per credit, 18 credits) |
+| `useBidPlan` | `bid_plan_entries` |
 | `useActualEnrollments` | `actual_enrollments` |
-| `useAppSettings` | `app_settings` (live bidding terms, term credit limits) |
+| `useBatches` | Admin only: every batch with its terms, plus saving rules and dates and creating a batch (`create_cohort`) |
+| `useCohort` | The signed-in user's batch through the `my_cohort()` function: term dates, points rules (4,500 points, 100 minimum, 100 reserve per credit, 18 credits for Co'27), live bidding terms, term credit limits |
 | `useCourseGradingProfiles` | `course_grading_profiles` |
 | `useFaculty` | `faculty`, `course_faculty`, `faculty_ratings` |
 | `usePulseCheck` | `pulse_check_submissions` + the two Pulse functions |

@@ -21,7 +21,7 @@ The academic home for ISB PGP students (Co'27, Mohali). It started in July 2026 
 | **Term 4 Dossier / Bidding Q&A** | `/term4`, `/term4-bidding-qa` | Standalone pages from the Term 4 round, kept for reference. Linked from Course Resources. | Everyone |
 | **Compass** | `/compass` | Ask a question in your own words and get short, checked cards on what ISB taught about it, from every loaded course, each linked to the class in Moodle. 22 courses so far. A Claude connector puts the same cards inside Claude. | Admins only (preview) |
 | **Notice Board** | `/notices` | Pinned, tagged announcements from AAC. Built, not yet launched. | Admins only (preview) |
-| **Admin** | `/admin/:tab`, `/learn/admin` | Manage courses, grading profiles, resources, notices, sidebar links, popups, the live bidding round and credit limits. Learn has its own admin for questions and study content. | Admins only |
+| **Admin** | `/admin/:tab`, `/learn/admin` | Run each batch: its dates and points rules, term setup checks, spreadsheet imports of lineups, outlines and grading, courses, resources, notices, sidebar links, popups, the live bidding round and credit limits, and who has admin access. Learn has its own admin for questions and study content. | Admins only |
 
 Detail on each tool: [docs/PRODUCT.md](docs/PRODUCT.md). Learn in depth: [docs/LEARN.md](docs/LEARN.md).
 
@@ -58,7 +58,7 @@ npm run build     # typecheck (tsc -b) and production build
 npm run lint      # eslint
 ```
 
-There is no automated test suite. CI (GitHub Actions) runs lint and build on every pull request. Verification has been manual: a passing build, direct database queries, and checking the change in a browser. Commit messages record what was checked.
+`npm test` runs checks on the credit, points and GPA maths (`src/lib/creditProgress.test.ts`). CI (GitHub Actions) runs lint, those checks and the build on every pull request. Everything else is verified by hand: direct database queries and checking the change in a browser. Commit messages record what was checked.
 
 Local development talks to the **production** database. There is no staging project, so anything you save locally is real data.
 
