@@ -48,6 +48,11 @@ describe("elective credits", () => {
     // c4 sits in a non-biddable term, so it doesn't count.
     expect(totalElectiveCreditsSecured(p, COURSES, entries)).toBe(2.5);
   });
+
+  it("never counts a core course, even one in a bidding term (SUET in Term 4)", () => {
+    const suet = { ...course("c9", "SUET", "Term 4", 1), is_core: true };
+    expect(totalElectiveCreditsSecured(profile(), [...COURSES, suet], [{ course_id: "c9", term: "Term 4" }, { course_id: "c1", term: "Term 4" }])).toBe(1);
+  });
 });
 
 describe("bid budget", () => {

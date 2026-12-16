@@ -17,6 +17,7 @@ import BatchesAdmin from "./admin/BatchesAdmin";
 import TermSetupAdmin from "./admin/TermSetupAdmin";
 import ImportAdmin from "./admin/ImportAdmin";
 import TeamAdmin from "./admin/TeamAdmin";
+import ComingUp from "./admin/ComingUp";
 import { useDashboardPopups } from "../hooks/useDashboardPopups";
 import { supabase } from "../lib/supabase";
 import { uploadCustomPage } from "../lib/customPages";
@@ -106,6 +107,7 @@ export default function AdminPage() {
         {activeTab !== "team" && !batch && (
           <p style={{ fontSize: 13, color: COLOR.ink3, fontFamily: FONT.sans }}>{batchesApi.loading ? "Loading batches…" : batchesApi.error ?? "No batches yet."}</p>
         )}
+        {batch && activeTab === "overview" && <ComingUp batches={batchesApi.batches} />}
         {batch && activeTab === "overview" && <Overview onNavigate={goToTab} batch={batch} saveBatch={batchesApi.saveBatch} />}
         {batch && activeTab === "batches" && <BatchesAdmin batch={batch} api={batchesApi} onPick={pick} />}
         {batch && activeTab === "term-setup" && <TermSetupAdmin batch={batch} />}

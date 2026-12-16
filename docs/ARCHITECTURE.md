@@ -117,7 +117,7 @@ src/
 public/                 Static files: icons, Term 4 HTML pages, revision guides, Term 4 outline PDFs
 supabase/migrations/    Every database change, timestamped
 supabase/*.py           Learn content generators
-scripts/                madm_revision.py (MADM revision guide generator)
+scripts/                test-db.sh (private local test copy), backup.sh, madm_revision.py
 context-docs/           ISB source documents the rules are based on
 ```
 

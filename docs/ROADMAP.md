@@ -59,8 +59,8 @@ The recruiter and LinkedIn films show these as done. They aren't yet, and they'r
 
 **Making it reusable for the next batch**
 
-- **Cohort awareness, the rest of it.** Since 2026-12-16, batches have their own dates, rules and course rows, and Admin can create a batch, check each term, import lineups, outlines and grading, and grant access. New students pick their batch at first sign-in. Still to do: Flexi Core options per batch, and moving the database to an AAC-owned Supabase organisation.
-- **Handover:** who at AAC owns admin access, the Supabase project and the Vercel team after Co'27 graduates.
+- **Cohort awareness, the rest of it.** Since 2026-12-16, batches have their own dates, rules, course rows and Flexi Core options, and Admin can create a batch, check each term, import lineups (with faculty links), outlines and grading, and grant access. New students pick their batch at first sign-in. Still to do: moving the database to an AAC-owned Supabase organisation ([HANDOVER.md](HANDOVER.md#moving-the-database-to-an-aac-account)).
+- **Handover:** the runbook, test copy, backup script and keep-awake check exist ([HANDOVER.md](HANDOVER.md)). Still open: name the owner and fallback, move the Supabase project, and work through the handover checklist by 28 Feb 2027.
 
 **Onboarding: what to ask, and when**
 
@@ -104,16 +104,16 @@ Found in a code review for this documentation update on 2026-09-15. None have be
 **Planner and Credit Tracker**
 
 - **Reconciliation waits for the calendar, not the round.** "Did you get these?" appears only after a term's calendar end date (Term 4: 2026-10-18), even though the admin has already closed bidding. Fixed in `20261216050018_cohorts.sql`: each term's `cohort_terms.bidding_closes_on` holds the last bidding phase from ISB's long calendar, and the prompt follows that date.
-- **Core courses in bidding terms can count as electives.** SUET (Sustainability and Ethics) is a Term 4 core course. The Credit Tracker's "Log a confirmed course" list and the Planner's General Electives list filter by term only, not by `is_core`, so SUET can be added and counted toward the 18 elective credits.
-- **The 100-point minimum bid isn't enforced when adding a course.** The input suggests 100 but 0 can be saved.
-- **Goals doesn't stop a student targeting a concentration they've already been locked out of** by a failed gating course. Only the Plan step shows the warning.
-- **Points in the confirmed-courses list save on every keystroke.**
+- ~~**Core courses in bidding terms can count as electives.**~~ Fixed 2026-12-16: core courses never count toward elective credits and aren't offered for bidding. SUET (Sustainability and Ethics) is a Term 4 core course. The Credit Tracker's "Log a confirmed course" list and the Planner's General Electives list filter by term only, not by `is_core`, so SUET can be added and counted toward the 18 elective credits.
+- ~~**The 100-point minimum bid isn't enforced when adding a course.**~~ Fixed 2026-12-16.
+- ~~**Goals doesn't stop a student targeting a concentration they've already been locked out of.**~~ Fixed 2026-12-16.
+- ~~**Points in the confirmed-courses list save on every keystroke.**~~ Fixed 2026-12-16: they save when the field is left.
 - **Removing a course from Bid Budget doesn't send the `bid_entry_removed` event**, so PostHog undercounts removals.
 
 **Bidding Pulse**
 
-- **The 3-edit limit can be bypassed** by a hand-crafted request, because the database only checks the counter is at most 3, not that it increased. Removing and resubmitting also resets it. Fix: require the new `edit_count` to equal the old one plus one (a trigger), or track edits in a separate table.
-- **Empty-state text says "No Block Week bidding is live right now"**, though Terms 4 and 5 use this page too.
+- ~~**The 3-edit limit can be bypassed** by a hand-crafted request.~~ Fixed 2026-12-16 with a trigger. Removing and resubmitting still starts over, on purpose.
+- ~~**Empty-state text says "No Block Week bidding is live right now".**~~ Fixed 2026-12-16.
 - Changing an existing submission to a course already submitted shows a generic error.
 - Quartiles are fetched but not displayed.
 

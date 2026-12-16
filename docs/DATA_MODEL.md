@@ -104,8 +104,8 @@ One row per student, keyed on `user_id`. This is the Bidding Planner's core inpu
 | `failed_gating_courses` | text[] | IDs from `gating_core_courses`. |
 | `target_concentrations` | text[], **max 2 enforced client-side** | ISB allows "at most two" concentrations. Nothing in the DB enforces the 2-item cap — it's a `MAX_CONCENTRATIONS` constant checked in `StepGoals.tsx`. |
 | `target_specialization` | text, nullable | Single value (ISB only allows one specialization on the transcript) or `"none"`/`"undecided"`. |
-| `completed_term2_flexi` | text[] | Course codes from `TERM2_FLEXI_OPTIONS`. Min 2 (required, no credit), max 3. |
-| `completed_term3_flexi` | text[] | Course codes from `TERM3_FLEXI_OPTIONS`. Min 2 (required, no credit), max 3. |
+| `completed_term2_flexi` | text[] | Codes of the batch's Term 2 Flexi Core courses (its non-core Term 2 courses). Min 2 (required, no credit), max 3. |
+| `completed_term3_flexi` | text[] | Codes of the batch's Term 3 Flexi Core courses. Min 2 (required, no credit), max 3. |
 | `term2_converted_elective` | text, nullable | Which `completed_term2_flexi` code (if any) is the mandatory 3rd-course conversion to elective — per ISB's "Flexi Core Courses" doc, the first 2 picks never count toward credit; only this one does. Null unless exactly 3 were picked. |
 | `term3_converted_elective` | text, nullable | Same, for Term 3. |
 | `international_exchange_points_used` | integer, nullable | Self-reported — International Exchange draws from the same 4,500-point pool as regular bidding but isn't modeled as a full flow yet (see ROADMAP). |
@@ -456,5 +456,7 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 44. `batch_admin` (2026-12-16) -- `course_codes` (Learn now references it), one course row per batch, `resources.cohort_id`, `create_cohort()`, `user_roles` with `grant_role()` and `revoke_role()`, and `admin_change_log`.
 45. `access_and_batch_choice` (2026-12-16) -- no app writes to `users`; sign-up refused for addresses outside `@isb.edu` and `allowed_outside_emails`; `pending_roles`; `users.cohort_year` and `campus` lose their defaults; `set_my_cohort()` and `set_user_cohort()`.
 46. `onboarding` (2026-12-16) -- `student_academic_profiles.onboarded_at` and `share_bid_results`; a profile row for every existing account.
+47. `pulse_edit_limit` (2026-12-16) -- a trigger adds one to `pulse_check_submissions.edit_count` on every update, so the limit of 3 edits can't be bypassed.
+48. `granted_by_set_null` (2026-12-16) -- deleting an account no longer fails when that person had granted someone a role.
 
 If you're debugging something that references an older shape (e.g. `resources.category`), check this list — it was real, then removed.

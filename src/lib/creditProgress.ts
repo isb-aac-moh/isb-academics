@@ -99,14 +99,16 @@ export function coursesCountingToward(
   return courses.filter((c) => matches(c) && (convertedCodes.has(c.code) || plannedCourseIds.has(c.id)));
 }
 
-/** Total elective credits secured toward the 18-credit graduation requirement: converted Flexi + planned bid entries. */
+/** Total elective credits secured toward the 18-credit graduation requirement: converted Flexi +
+    courses in bidding terms. A core course that happens to sit in a bidding term (SUET, Term 4) is
+    logged for its grade but never counts as an elective. */
 export function totalElectiveCreditsSecured(profile: StudentAcademicProfile, courses: Course[], bidEntries: SecuredCourseEntry[]): number {
   const convertedCredits = convertedFlexiCourses(profile, courses).reduce((sum, c) => sum + Number(c.credits), 0);
   const plannedCredits = bidEntries
     .filter((e) => isBiddableTerm(e.term))
     .reduce((sum, e) => {
       const course = courses.find((c) => c.id === e.course_id);
-      return sum + (course ? Number(course.credits) : 0);
+      return sum + (course && !course.is_core ? Number(course.credits) : 0);
     }, 0);
   return convertedCredits + plannedCredits;
 }

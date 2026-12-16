@@ -52,23 +52,6 @@ export const WORK_EX_ROLES = [
   "Other",
 ] as const;
 
-// Term 2 Flexi Core — pick min 2, max 3 (course codes match the `courses` table).
-export const TERM2_FLEXI_OPTIONS = [
-  { code: "BSNS2", label: "Business, Society & Non-Market Strategies" },
-  { code: "FRNT3", label: "Frontier Technologies" },
-  { code: "NMEU2", label: "Navigating Macro-economic Uncertainty" },
-] as const;
-
-// Term 3 Flexi Core — pick min 2, max 3. Only one Business Analytics variant
-// is realistic (ISB only allows one), noted as helper text in the UI.
-export const TERM3_FLEXI_OPTIONS = [
-  { code: "BACF2", label: "Business Analytics for Corporate Finance" },
-  { code: "BANM2", label: "Business Analytics for Marketing and Growth" },
-  { code: "MADM2", label: "Managerial Accounting in Decision Making" },
-  { code: "PADM2", label: "Prescriptive Analytics for Business Decision Making" },
-  { code: "ASMD2", label: "The Art and Science of Managerial Decision-Making" },
-] as const;
-
 export const MAX_CONCENTRATIONS = 2;
 
 export const ALL_TERMS = [

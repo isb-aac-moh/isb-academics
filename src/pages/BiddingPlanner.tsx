@@ -133,8 +133,8 @@ export default function BiddingPlanner() {
       </header>
 
       <main className="px-6 md:px-12 pb-32 md:pb-0" style={{ maxWidth: 1600 }}>
-        {step === 0 && <StepBackground profile={profile} save={save} gatingCourses={gatingCourses} />}
-        {step === 1 && <StepGoals profile={profile} save={save} />}
+        {step === 0 && <StepBackground profile={profile} save={save} gatingCourses={gatingCourses} courses={courses} />}
+        {step === 1 && <StepGoals profile={profile} save={save} gatingCourses={gatingCourses} />}
         {step === 2 && (
           <StepPlan
             profile={profile}

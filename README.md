@@ -60,7 +60,7 @@ npm run lint      # eslint
 
 `npm test` runs checks on the credit, points and GPA maths (`src/lib/creditProgress.test.ts`). CI (GitHub Actions) runs lint, those checks and the build on every pull request. Everything else is verified by hand: direct database queries and checking the change in a browser. Commit messages record what was checked.
 
-Local development talks to the **production** database. There is no staging project, so anything you save locally is real data.
+By default, local development talks to the **production** database, so anything you save is real data. To work on a private copy instead (Docker needed), run `scripts/test-db.sh setup`; see [docs/HANDOVER.md](docs/HANDOVER.md#changing-the-code-safely).
 
 ## Tech stack, in one breath
 
@@ -80,6 +80,7 @@ Full picture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Understand how it is built: hosting, auth, routing, data flow, deploys | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Look up a table, column, security policy or database function | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
 | Run the admin panel as a non-technical AAC member | [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) |
+| Own the app after a batch graduates: accounts, safe changes, backups, the yearly calendar | [docs/HANDOVER.md](docs/HANDOVER.md) |
 | Know what's been built, what's next, known bugs and data gaps | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 `context-docs/` holds ISB's own source documents (Block Week bidding FAQ, the ASA bidding presentation, Programme Structure 2026-27) that the bidding rules in the app are based on.

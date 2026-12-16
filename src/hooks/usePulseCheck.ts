@@ -57,8 +57,8 @@ export function usePulseCheck(userId: string | undefined, liveBiddingTerms: stri
     await reload();
   }
 
-  // Up to 3 edits allowed, enforced at the RLS layer (edit_count can only
-  // climb, and the update policy stops matching once it hits 3) — a rejected
+  // Up to 3 edits allowed, enforced in the database (a trigger adds one to
+  // edit_count on every update, and the update policy stops matching once it hits 3) — a rejected
   // 4th attempt lands here as a generic "no rows updated" no-op from
   // Supabase, not a thrown error. `original` is the submission being edited
   // (there can be several per term); `entry.course_id` is what it's being

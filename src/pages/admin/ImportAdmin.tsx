@@ -34,10 +34,12 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
   const { resources, reload: reloadResources } = useResources();
   const { profiles, reload: reloadProfiles } = useCourseGradingProfiles();
   const [otherCourses, setOtherCourses] = useState<{ id: string; code: string; cohort_id: string }[]>([]);
+  const [faculty, setFaculty] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     supabase.from("courses").select("id, code, cohort_id").neq("cohort_id", batch.id)
       .then(({ data }) => setOtherCourses((data as typeof otherCourses) ?? []));
+    supabase.from("faculty").select("id, name").then(({ data }) => setFaculty((data as typeof faculty) ?? []));
   }, [batch.id]);
 
   // Last batch's grading for the same code: an admin-only cross-check, never shown to students.
@@ -50,10 +52,10 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
   const plan = useMemo(() => {
     if (!checked) return null;
     const sheet = parseSheet(text);
-    if (kind === "lineup") return planLineup(sheet.headers, sheet.rows, courses);
+    if (kind === "lineup") return planLineup(sheet.headers, sheet.rows, courses, faculty);
     if (kind === "outlines") return planOutlines(sheet.headers, sheet.rows, courses, resources);
     return planGrading(sheet.headers, sheet.rows, courses, profiles, lastBatch);
-  }, [checked, text, kind, courses, resources, profiles, lastBatch]);
+  }, [checked, text, kind, courses, resources, profiles, lastBatch, faculty]);
 
   const rows: PlanRow[] = plan?.rows ?? [];
   const count = (s: Status) => rows.filter((r) => r.status === s).length;
@@ -84,9 +86,21 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
       const p = r.patch as Record<string, unknown>;
       let error: { message: string } | null = null;
       if (kind === "lineup") {
-        ({ error } = r.status === "new"
-          ? await supabase.from("courses").insert({ ...p, cohort_id: batch.id })
-          : await supabase.from("courses").update(p).eq("id", r.courseId!));
+        let courseId = r.courseId;
+        if (r.status === "new") {
+          const res = await supabase.from("courses").insert({ ...p, cohort_id: batch.id }).select("id").single();
+          error = res.error;
+          courseId = (res.data as { id: string } | null)?.id;
+        } else {
+          ({ error } = await supabase.from("courses").update(p).eq("id", r.courseId!));
+        }
+        // The professor changed: replace the course's faculty links with the matched profiles.
+        if (!error && courseId && r.facultyIds) {
+          ({ error } = await supabase.from("course_faculty").delete().eq("course_id", courseId));
+          if (!error && r.facultyIds.length) {
+            ({ error } = await supabase.from("course_faculty").insert(r.facultyIds.map((faculty_id, i) => ({ course_id: courseId, faculty_id, sort_order: i }))));
+          }
+        }
       } else if (kind === "outlines") {
         ({ error } = p.resourceId
           ? await supabase.from("resources").update({ url: p.url }).eq("id", p.resourceId as string)

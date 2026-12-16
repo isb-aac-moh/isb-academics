@@ -43,6 +43,22 @@ describe("lineup import", () => {
   });
 });
 
+describe("faculty links from the lineup", () => {
+  const faculty = [{ id: "f1", name: "Sanjay Sood" }, { id: "f2", name: "D V R Seshadri" }];
+  it("links known professors, matching names loosely, and names the ones without a profile", () => {
+    const s = parseSheet("code,name,term,credits,professor\nFSAN,FSAN name,Term 6,1,DVR Seshadri / Sanjay Sood and New Person\nMKTR,MKTR name,Term 6,1,TBD");
+    const rows = planLineup(s.headers, s.rows, COURSES, faculty).rows;
+    const fsan = rows.find((r) => r.code === "FSAN")!;
+    expect(fsan.facultyIds).toEqual(["f2", "f1"]);
+    expect(fsan.notes).toContain("No faculty profile for New Person: the Dossier shows the name only");
+    expect(rows.find((r) => r.code === "MKTR")!.facultyIds).toBeUndefined(); // unchanged TBD: links left alone
+  });
+  it("leaves links alone when only other fields change", () => {
+    const s = parseSheet("code,name,term,credits,professor\nFSAN,FSAN name,Term 6,2,TBD");
+    expect(planLineup(s.headers, s.rows, COURSES, faculty).rows[0].facultyIds).toBeUndefined();
+  });
+});
+
 describe("outline import", () => {
   const existing = [{ id: "r1", course_id: "1", resource_type: "Course Outline", url: "https://old" } as Resource];
   it("adds, updates or skips, and flags codes not in the batch", () => {

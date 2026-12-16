@@ -14,7 +14,13 @@ export interface PlanRow<P = Record<string, unknown>> {
   notes: string[]; // what changes, or what's wrong
   courseId?: string;
   patch?: P; // what will be written
+  facultyIds?: string[]; // lineup only: faculty profiles to link to this course, in order
 }
+
+/** "Sanjay Sood / Bret Stasiak", "A and B" → separate names. */
+export const splitProfessors = (s: string) => s.split(/\s*\/\s*|\s+and\s+|\s*&\s*|\s*,\s*/i).map((x) => x.trim()).filter((x) => x && x.toUpperCase() !== "TBD");
+/** Letters only, so "D V R Seshadri" and "DVR Seshadri" match. */
+export const facultyKey = (name: string) => name.toLowerCase().replace(/[^a-z]/g, "");
 
 const CONCENTRATIONS: ConcentrationArea[] = ["Entrepreneurship", "Finance", "Marketing", "Operations Management", "Information Technology Management", "Strategy and Leadership"];
 const SPECIALIZATIONS: IndustrySpecialization[] = ["Healthcare", "Manufacturing", "Public Policy", "Infrastructure"];
@@ -47,14 +53,31 @@ function duplicates(rows: SheetRow[]) {
 
 export type CoursePatch = Partial<Pick<Course, "code" | "name" | "term" | "credits" | "professor" | "concentration_areas" | "industry_specializations" | "is_core" | "academic_area" | "overview_video_url" | "is_active">>;
 
-export function planLineup(headers: string[], rows: SheetRow[], courses: Course[]): { columnsMissing: string[]; rows: PlanRow<CoursePatch>[] } {
+export function planLineup(headers: string[], rows: SheetRow[], courses: Course[], faculty: { id: string; name: string }[] = []): { columnsMissing: string[]; rows: PlanRow<CoursePatch>[] } {
   const columnsMissing = missingColumns(headers, "lineup");
   if (columnsMissing.length) return { columnsMissing, rows: [] };
   const existing = byCode(courses);
   const dup = duplicates(rows);
   const has = (h: string) => headers.includes(h);
+  const facultyByKey = new Map(faculty.map((f) => [facultyKey(f.name), f.id]));
 
-  const planned: PlanRow<CoursePatch>[] = rows.map((r) => {
+  // When the professor is new or changes, link the faculty profiles the Dossier shows (cards, ratings).
+  function withFaculty(row: PlanRow<CoursePatch>, professor: string | undefined): PlanRow<CoursePatch> {
+    // Only for a new course or a changed professor: existing links carry sessions and affiliation.
+    if (!professor || !(row.status === "new" || (row.patch && "professor" in row.patch))) return row;
+    const names = splitProfessors(professor);
+    if (!names.length) return row;
+    const found = names.filter((n) => facultyByKey.has(facultyKey(n)));
+    const missing = names.filter((n) => !facultyByKey.has(facultyKey(n)));
+    const notes = [...row.notes];
+    if (found.length) notes.push(`Faculty profile linked: ${found.join(", ")}`);
+    if (missing.length) notes.push(`No faculty profile for ${missing.join(", ")}: the Dossier shows the name only`);
+    return { ...row, notes, facultyIds: found.map((n) => facultyByKey.get(facultyKey(n))!) };
+  }
+
+  const planned: PlanRow<CoursePatch>[] = rows.map((r) => withFaculty(planRow(r), has("professor") ? r.professor?.trim() : undefined));
+
+  function planRow(r: SheetRow): PlanRow<CoursePatch> {
     const code = norm(r.code ?? "");
     const notes: string[] = [];
     const credits = num(r.credits ?? "");
@@ -96,7 +119,7 @@ export function planLineup(headers: string[], rows: SheetRow[], courses: Course[
       notes: changed.map((k) => (k === "is_active" ? "Switched back on" : `${k.replace(/_/g, " ")}: ${fmt((current as unknown as Record<string, unknown>)[k])} → ${fmt((patch as Record<string, unknown>)[k])}`)),
       patch: changed.length ? patch : undefined,
     };
-  });
+  }
 
   // Active courses in the terms this sheet covers that the sheet leaves out: offered to switch off.
   const terms = new Set(rows.map((r) => r.term?.trim()));

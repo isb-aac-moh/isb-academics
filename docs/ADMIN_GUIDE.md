@@ -170,7 +170,6 @@ These have no admin screen:
 
 - Faculty profiles and ratings (loaded from ASA's pages by migration).
 - Letting an address that isn't `@isb.edu` sign in (the check is in `src/hooks/useAuth.ts`).
-- The Flexi Core options in the Planner's Background step (`src/lib/options.ts`).
 - New Learn courses and bulk question content.
 - Launching the Notice Board.
 
