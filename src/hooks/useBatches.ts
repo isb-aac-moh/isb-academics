@@ -18,6 +18,7 @@ export interface Batch {
   live_bidding_terms: string[];
   term_credit_limits: Record<string, { min: number; max: number }>;
   is_active: boolean;
+  auto_live_round: boolean; // a daily job opens and closes the live round from the terms' bidding dates
   terms: CohortTerm[];
 }
 
@@ -63,7 +64,7 @@ export function useBatches() {
   async function saveTerms(id: string, terms: CohortTerm[]) {
     const { error } = await supabase
       .from("cohort_terms")
-      .upsert(terms.map((t) => ({ ...t, cohort_id: id, bidding_closes_on: t.bidding_closes_on || null })), { onConflict: "cohort_id,term" });
+      .upsert(terms.map((t) => ({ ...t, cohort_id: id, bidding_opens_on: t.bidding_opens_on || null, bidding_closes_on: t.bidding_closes_on || null })), { onConflict: "cohort_id,term" });
     if (error) return error.message;
     await afterWrite();
     return null;

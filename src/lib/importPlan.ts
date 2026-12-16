@@ -2,7 +2,8 @@
 // saved. Three kinds: the course lineup, outline links and grading details. Pure functions, so the
 // Import tab shows exactly what will be written and tests can check it.
 
-import { list, num, yesNo, type SheetRow } from "./sheet";
+import { isoDate, list, num, yesNo, type SheetRow } from "./sheet";
+import type { CohortTerm } from "./cohort";
 import { ALL_TERMS } from "./options";
 import type { AttendancePolicy, ConcentrationArea, Course, CourseGradingProfile, GroupFormation, IndustrySpecialization, Resource } from "../types";
 
@@ -30,6 +31,7 @@ const ATTENDANCE: AttendancePolicy[] = ["Not mandatory", "ISB policy", "Particip
 export const TEMPLATES = {
   lineup: ["code", "name", "term", "credits", "professor", "concentrations", "specializations", "core", "academic_area", "overview_video_url"],
   outlines: ["code", "outline_url"],
+  dates: ["term", "starts_on", "ends_on", "bidding_opens_on", "bidding_closes_on"],
   grading: ["code", "participation_pct", "individual_pct", "group_pct", "exam_pct", "midterms", "endterms", "quizzes",
     "group_size", "cross_section", "group_formation", "peer_eval", "attendance", "about", "exams", "groups", "work", "notes", "source_url"],
 } as const;
@@ -39,8 +41,30 @@ const norm = (code: string) => code.trim().toUpperCase();
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const byCode = (courses: Course[]) => new Map(courses.map((c) => [norm(c.code), c]));
 
+// Header spellings people use for the same column, mapped to the template's name.
+const ALIASES: Record<string, string> = {
+  start: "starts_on", starts: "starts_on", start_date: "starts_on", end: "ends_on", ends: "ends_on", end_date: "ends_on",
+  bidding_opens: "bidding_opens_on", bidding_open: "bidding_opens_on", opens: "bidding_opens_on",
+  bidding_closes: "bidding_closes_on", bidding_close: "bidding_closes_on", closes: "bidding_closes_on",
+  course_code: "code", course: "code", course_name: "name", faculty: "professor", professors: "professor", outline: "outline_url", url: "outline_url", link: "outline_url",
+};
+
+/** The sheet with every header renamed to the template's name where it's a known variant. */
+export function normalizeSheet(headers: string[], rows: SheetRow[]): { headers: string[]; rows: SheetRow[] } {
+  const map = (h: string) => ALIASES[h] ?? h;
+  return {
+    headers: headers.map(map),
+    rows: rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [map(k), v]))),
+  };
+}
+
+/** Columns in the sheet that this import doesn't read, so the review can say so instead of ignoring them. */
+export function unusedColumns(headers: string[], kind: ImportKind): string[] {
+  return headers.filter((h) => h && !(TEMPLATES[kind] as readonly string[]).includes(h));
+}
+
 function missingColumns(headers: string[], kind: ImportKind): string[] {
-  const required = { lineup: ["code", "name", "term", "credits"], outlines: ["code", "outline_url"], grading: ["code", "participation_pct", "individual_pct", "group_pct", "exam_pct", "midterms", "endterms", "quizzes"] }[kind];
+  const required = { dates: ["term"], lineup: ["code", "name", "term", "credits"], outlines: ["code", "outline_url"], grading: ["code", "participation_pct", "individual_pct", "group_pct", "exam_pct", "midterms", "endterms", "quizzes"] }[kind];
   return required.filter((h) => !headers.includes(h));
 }
 
@@ -129,6 +153,43 @@ export function planLineup(headers: string[], rows: SheetRow[], courses: Course[
     .map((c) => ({ code: c.code, label: c.name, status: "missing", notes: ["Not in the sheet: switch off?"], courseId: c.id, patch: { is_active: false } }));
 
   return { columnsMissing, rows: [...planned, ...missing] };
+}
+
+/** A batch's calendar, one row per term. Only the date columns in the sheet are changed. */
+export function planTermDates(headers: string[], rows: SheetRow[], terms: CohortTerm[]): { columnsMissing: string[]; rows: PlanRow<CohortTerm>[] } {
+  const columnsMissing = missingColumns(headers, "dates");
+  if (columnsMissing.length) return { columnsMissing, rows: [] };
+  const fields = (["starts_on", "ends_on", "bidding_opens_on", "bidding_closes_on"] as const).filter((f) => headers.includes(f));
+  const seen = new Set<string>();
+  return {
+    columnsMissing,
+    rows: rows.map((r) => {
+      const term = (ALL_TERMS as readonly string[]).find((t) => t.toLowerCase() === r.term?.trim().toLowerCase());
+      if (!term) return { code: r.term || "(blank)", label: "", status: "error", notes: [`"${r.term}" isn't one of Term 1-7 or Block Week 1-4`] };
+      if (seen.has(term)) return { code: term, label: "", status: "error", notes: ["Term appears more than once in the sheet"] };
+      seen.add(term);
+      const current = terms.find((t) => t.term === term);
+      const next: CohortTerm = { term, starts_on: current?.starts_on ?? "", ends_on: current?.ends_on ?? "", bidding_opens_on: current?.bidding_opens_on ?? null, bidding_closes_on: current?.bidding_closes_on ?? null };
+      const notes: string[] = [];
+      for (const f of fields) {
+        const v = isoDate(r[f] ?? "");
+        if (v === undefined) notes.push(`${f.replace(/_/g, " ")} "${r[f]}" isn't a date`);
+        else if (v === null && (f === "starts_on" || f === "ends_on")) notes.push(`${f.replace(/_/g, " ")} is needed`);
+        else (next as unknown as Record<string, string | null>)[f] = v;
+      }
+      if (!notes.length && (!next.starts_on || !next.ends_on)) notes.push("A new term needs starts on and ends on");
+      if (!notes.length && next.ends_on < next.starts_on) notes.push("Ends before it starts");
+      if (!notes.length && next.bidding_opens_on && next.bidding_closes_on && next.bidding_closes_on < next.bidding_opens_on) notes.push("Bidding closes before it opens");
+      if (notes.length) return { code: term, label: "", status: "error", notes };
+      if (!current) return { code: term, label: "", status: "new", notes: ["Term added"], patch: next };
+      const changed = fields.filter((f) => (current[f] ?? null) !== (next[f] ?? null));
+      return {
+        code: term, label: "", status: changed.length ? "changed" : "same",
+        notes: changed.map((f) => `${f.replace(/_/g, " ")}: ${current[f] ?? "(blank)"} → ${next[f] ?? "(blank)"}`),
+        patch: changed.length ? next : undefined,
+      };
+    }),
+  };
 }
 
 export type OutlinePatch = { url: string; resourceId?: string; title: string; term: string };

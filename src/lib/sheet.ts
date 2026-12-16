@@ -54,5 +54,23 @@ export function num(v: string): number | null | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** A date as ISB's calendars write it (07-Sep-2026, 18-07-2026, 18/07/2026, 7 Sep 2026) or as
+    2026-09-07 → "2026-09-07". Blank → null; anything else → undefined (an error). Day first, never month first. */
+export function isoDate(v: string): string | null | undefined {
+  const s = v.trim();
+  if (s === "") return null;
+  let y: number, m: number, d: number;
+  let r = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (r) [y, m, d] = [Number(r[1]), Number(r[2]), Number(r[3])];
+  else if ((r = s.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/))) [d, m, y] = [Number(r[1]), Number(r[2]), Number(r[3])];
+  else if ((r = s.match(/^(\d{1,2})[- ]([A-Za-z]{3})[A-Za-z]*,?[- ](\d{4})$/))) [d, m, y] = [Number(r[1]), MONTHS.indexOf(r[2].toLowerCase()) + 1, Number(r[3])];
+  else return undefined;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (m < 1 || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return undefined;
+  return date.toISOString().slice(0, 10);
+}
+
 /** "Finance; Marketing" → ["Finance", "Marketing"]. */
 export const list = (v: string) => v.split(/[;|]/).map((x) => x.trim()).filter(Boolean);

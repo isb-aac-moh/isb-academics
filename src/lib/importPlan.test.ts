@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSheet } from "./sheet";
-import { planGrading, planLineup, planOutlines } from "./importPlan";
+import { normalizeSheet, planGrading, planLineup, planOutlines, planTermDates, unusedColumns } from "./importPlan";
 import type { Course, CourseGradingProfile, Resource } from "../types";
 
 const course = (id: string, code: string, term: string, over: Partial<Course> = {}): Course => ({
@@ -56,6 +56,28 @@ describe("faculty links from the lineup", () => {
   it("leaves links alone when only other fields change", () => {
     const s = parseSheet("code,name,term,credits,professor\nFSAN,FSAN name,Term 6,2,TBD");
     expect(planLineup(s.headers, s.rows, COURSES, faculty).rows[0].facultyIds).toBeUndefined();
+  });
+});
+
+describe("term dates import", () => {
+  const terms = [{ term: "Term 6", starts_on: "2027-12-20", ends_on: "2028-01-30", bidding_opens_on: null, bidding_closes_on: null }];
+  it("reads ISB's date formats, changes only the columns given, and checks the order", () => {
+    const s = parseSheet("Term\tBidding opens on\tBidding closes on\nterm 6\t30-Oct-2027\t21-12-2027\nTerm 9\t\t\nTerm 7\t01-Jan-2028\t");
+    const rows = planTermDates(s.headers, s.rows, terms).rows;
+    expect(rows[0]).toMatchObject({ code: "Term 6", status: "changed", patch: { starts_on: "2027-12-20", bidding_opens_on: "2027-10-30", bidding_closes_on: "2027-12-21" } });
+    expect(rows[1].status).toBe("error");
+    expect(rows[2]).toMatchObject({ status: "error", notes: ["A new term needs starts on and ends on"] });
+  });
+});
+
+describe("header variants", () => {
+  it("reads common spellings and names the columns it won't use", () => {
+    const raw = parseSheet("Term\tBidding closes\tNotes\nTerm 6\t21-12-2027\tx");
+    const s = normalizeSheet(raw.headers, raw.rows);
+    expect(s.headers).toEqual(["term", "bidding_closes_on", "notes"]);
+    expect(unusedColumns(s.headers, "dates")).toEqual(["notes"]);
+    const terms = [{ term: "Term 6", starts_on: "2027-12-20", ends_on: "2028-01-30", bidding_opens_on: null, bidding_closes_on: null }];
+    expect(planTermDates(s.headers, s.rows, terms).rows[0].status).toBe("changed");
   });
 });
 

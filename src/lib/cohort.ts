@@ -6,6 +6,7 @@ export interface CohortTerm {
   term: string;
   starts_on: string; // YYYY-MM-DD
   ends_on: string;
+  bidding_opens_on?: string | null; // first bidding phase; with closes, drives the automatic live round
   bidding_closes_on: string | null; // when null, the round counts as over once the term ends
 }
 

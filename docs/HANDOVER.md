@@ -1,6 +1,6 @@
 # Handover runbook
 
-How to keep ISB Academics running from one batch to the next. For the AAC member who owns the app after Co'27 graduates (March 2027), and for whoever helps them with code. Day-to-day admin work (batches, imports, access) is in [ADMIN_GUIDE.md](ADMIN_GUIDE.md); this file covers the rest.
+How to keep ISB Academics running from one batch to the next. In the app, **Admin → Guide** shows what's due and how to do each job; [WORKFLOWS.md](WORKFLOWS.md) explains how those jobs run, and [CLAUDE.md](../CLAUDE.md) lists the commands and Claude skills. For the AAC member who owns the app after Co'27 graduates (March 2027), and for whoever helps them with code. Day-to-day admin work (batches, imports, access) is in [ADMIN_GUIDE.md](ADMIN_GUIDE.md); this file covers the rest.
 
 ## Who owns what
 
@@ -26,10 +26,11 @@ Dates follow ISB's 2026-27 calendar; the next year's tentative calendar runs one
 | Every term, before its bidding opens | Import the lineup, outline links and grading; Term setup reads "Ready" | Admin → Import, Term setup |
 | When ISB's long calendar is out | Set each term's "Bidding closes" date (the last bidding phase) | Admin → Batches → Term dates |
 | Each bidding round | Switch the term live, then off when it closes | Admin → Overview |
-| Every month | Back up the database | `scripts/backup.sh` (below) |
+| Every month | Back up the database | `/backup` or `scripts/backup.sh` (below) |
+| Every Monday | See what's due and prepare it | `/ops-check`, scheduled on the owner's computer ([WORKFLOWS.md](WORKFLOWS.md#running-ops-check-on-a-schedule)) |
 | Each new council | At least two leads; remove people who have left | Admin → Team |
 
-The Overview tab's **Coming up** panel checks the first, second and last of these from live data.
+Admin → Guide works out which of these is due from each batch's calendar, and `/ops-check` in Claude Code prepares the files for them. With automatic rounds switched on (Batches), the live round follows the bidding dates by itself.
 
 ## Changing the code safely
 
