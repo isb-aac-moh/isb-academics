@@ -10,8 +10,9 @@ import { PageSkeleton } from "../components/Skeleton";
 import { useCourses } from "../hooks/useCourses";
 import { useResources } from "../hooks/useResources";
 import { useAcademicProfile } from "../hooks/useAcademicProfile";
-import { useAppSettings } from "../hooks/useAppSettings";
-import { useBidPlan, TOTAL_ELECTIVE_CREDITS_REQUIRED } from "../hooks/useBidPlan";
+import { useCohort } from "../hooks/useCohort";
+import NoCohortNotice from "../components/NoCohortNotice";
+import { useBidPlan } from "../hooks/useBidPlan";
 import { useCourseGradingProfiles } from "../hooks/useCourseGradingProfiles";
 import { computeBidBudget, totalElectiveCreditsSecured } from "../lib/creditProgress";
 import type { User } from "../types";
@@ -38,7 +39,7 @@ export default function BiddingPlanner() {
   const { resources } = useResources();
   const { profile, saveError, save } = useAcademicProfile(user.id);
   const { entries, addEntry, removeEntry, pointsPlanned } = useBidPlan(user.id);
-  const { liveBiddingTerms, termCreditLimits, loading: settingsLoading } = useAppSettings();
+  const { cohort, loading: cohortLoading } = useCohort();
   const { profiles: gradingProfiles } = useCourseGradingProfiles();
 
   const posthog = usePostHog();
@@ -46,12 +47,14 @@ export default function BiddingPlanner() {
   const step = STEPS.findIndex((s) => s.key === stepKey);
   if (step === -1) return <Navigate to="/planner/background" replace />;
 
-  if (coursesLoading || settingsLoading || !profile) {
+  if (coursesLoading || cohortLoading || !profile) {
     return <PageSkeleton variant="planner" />;
   }
+  if (!cohort) return <NoCohortNotice />;
+  const { liveBiddingTerms, termCreditLimits } = cohort;
 
   const creditsSecured = totalElectiveCreditsSecured(profile, courses, entries);
-  const { reserved, exchangePointsUsed, pointsAvailable, remainingPoints } = computeBidBudget(profile, courses, entries, pointsPlanned);
+  const { reserved, exchangePointsUsed, pointsAvailable, remainingPoints } = computeBidBudget(profile, courses, entries, pointsPlanned, cohort);
   const overFullBudget = pointsAvailable < 0;
   const dippingIntoReserve = !overFullBudget && remainingPoints < 0;
 
@@ -105,7 +108,7 @@ export default function BiddingPlanner() {
 
         {/* Lean journey summary — elective credits + bid points, always visible */}
         <div className="flex flex-wrap gap-3 mt-6">
-          <SummaryTile label="Elective credits" value={`${creditsSecured}/${TOTAL_ELECTIVE_CREDITS_REQUIRED}`} />
+          <SummaryTile label="Elective credits" value={`${creditsSecured}/${cohort.electiveCreditsRequired}`} />
           <SummaryTile label="Bid points remaining" value={String(pointsAvailable)} warn={overFullBudget} />
         </div>
         <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans, marginTop: 8, maxWidth: 520, lineHeight: 1.5 }}>
@@ -157,6 +160,7 @@ export default function BiddingPlanner() {
             pointsPlanned={pointsPlanned}
             reserved={reserved}
             exchangePointsUsed={exchangePointsUsed}
+            totalBidPoints={cohort.totalBidPoints}
             termCreditLimits={termCreditLimits}
             onRemove={removeEntry}
           />

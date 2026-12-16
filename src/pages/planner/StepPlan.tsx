@@ -8,7 +8,7 @@ import ConcentrationChoice from "../../components/ConcentrationChoice";
 import { relevanceTags } from "../../lib/relevance";
 import type { StudentAcademicProfile, Course, GatingCoreCourse, Resource } from "../../types";
 import type { BidPlanEntry } from "../../hooks/useBidPlan";
-import { MIN_BID_PER_COURSE } from "../../hooks/useBidPlan";
+import { useCohort } from "../../hooks/useCohort";
 import { useFaculty } from "../../hooks/useFaculty";
 import { CourseDetailModal } from "../../components/CourseDetailModal";
 
@@ -305,7 +305,9 @@ function CourseRow({
   termLimit?: { min: number; max: number }; creditsInTerm: number;
   onAdd: (points: number) => Promise<void>; onRemove?: () => void;
 }) {
-  const [points, setPoints] = useState(MIN_BID_PER_COURSE);
+  // Already loaded by the Planner before this step renders, so this reads the cached batch.
+  const minBid = useCohort().cohort?.minBid ?? 0;
+  const [points, setPoints] = useState(minBid);
   const [submitting, setSubmitting] = useState(false);
   const exceedsBudget = points > pointsAvailable;
   const exceedsTermLimit = termLimit !== undefined && creditsInTerm + Number(course.credits) > termLimit.max;
@@ -376,7 +378,7 @@ function CourseRow({
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <input
-                type="number" min={MIN_BID_PER_COURSE} value={points} onChange={(e) => setPoints(Number(e.target.value))}
+                type="number" min={minBid} value={points} onChange={(e) => setPoints(Number(e.target.value))}
                 style={{ width: 64, padding: "5px 7px", borderRadius: 6, border: `1px solid ${COLOR.border}`, fontSize: 12, fontFamily: FONT.sans }}
               />
               <button

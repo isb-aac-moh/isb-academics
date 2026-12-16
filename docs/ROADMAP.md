@@ -59,8 +59,7 @@ The recruiter and LinkedIn films show these as done. They aren't yet, and they'r
 
 **Making it reusable for the next batch**
 
-- **Move the term calendar into the database** (it's hardcoded for Co'27 in `src/lib/termCalendar.ts`) so a new cohort doesn't need a code change.
-- **Cohort awareness.** Everything assumes one batch. A second batch would need a cohort on users, courses and settings.
+- **Cohort awareness, the rest of it.** Since 2026-12-16, batches have their own dates, rules and course rows, and Admin can create a batch, check each term, import lineups, outlines and grading, and grant access. New students pick their batch at first sign-in. Still to do: Flexi Core options per batch, and moving the database to an AAC-owned Supabase organisation.
 - **Handover:** who at AAC owns admin access, the Supabase project and the Vercel team after Co'27 graduates.
 
 **Bigger ideas still open**
@@ -80,7 +79,7 @@ The recruiter and LinkedIn films show these as done. They aren't yet, and they'r
 
 **No embedding of resource links.** SharePoint, Google Drive and Notion block being shown in frames, and there's no reliable way to detect that before showing a student a blank box. Links open in a new tab.
 
-**Admin access stays manual.** Granting admin is done in the Supabase dashboard, not in the app.
+**Admin access is granted in the app by leads only.** Until 2026-12-16 it was set by hand in the Supabase dashboard. That changed so the next council can run access without a developer. Only `aac_lead` can grant or remove access, a lead can't remove their own lead role, and every change is logged.
 
 **Two design systems.** Learn kept its own look when merged, rather than being restyled. See [DESIGN.md](DESIGN.md).
 
@@ -92,7 +91,7 @@ Found in a code review for this documentation update on 2026-09-15. None have be
 
 **Planner and Credit Tracker**
 
-- **Reconciliation waits for the calendar, not the round.** "Did you get these?" appears only after a term's calendar end date (Term 4: 2026-10-18), even though the admin has already closed bidding. Students who won Term 4 courses won't be prompted until then. The unused `app_settings.closed_bidding_terms` column was meant for this.
+- **Reconciliation waits for the calendar, not the round.** "Did you get these?" appears only after a term's calendar end date (Term 4: 2026-10-18), even though the admin has already closed bidding. Fixed in `20261216050018_cohorts.sql`: each term's `cohort_terms.bidding_closes_on` holds the last bidding phase from ISB's long calendar, and the prompt follows that date.
 - **Core courses in bidding terms can count as electives.** SUET (Sustainability and Ethics) is a Term 4 core course. The Credit Tracker's "Log a confirmed course" list and the Planner's General Electives list filter by term only, not by `is_core`, so SUET can be added and counted toward the 18 elective credits.
 - **The 100-point minimum bid isn't enforced when adding a course.** The input suggests 100 but 0 can be saved.
 - **Goals doesn't stop a student targeting a concentration they've already been locked out of** by a failed gating course. Only the Plan step shows the warning.
@@ -130,11 +129,11 @@ Found in a code review for this documentation update on 2026-09-15. None have be
 
 **Housekeeping**
 
-- `app_settings.pulse_check_cutoff`, `current_terms` and `closed_bidding_terms` exist but nothing uses them.
+- The `app_settings` table is no longer read by anything (replaced by `cohorts` on 2026-12-16). Drop it once the change has run through a round.
 - Several code comments cite migration file names that don't exist or describe older behaviour (the `AppSettings` and Pulse types in `src/types/index.ts`, `TermGlance.tsx`'s header, `devFixtures.ts`, `AdminMaterials.tsx`).
 - `Term 4 Course Comparison.html` at the repo root isn't linked from anywhere. `public/course-outlines/` (16 Term 4 PDFs) is only used by the static Term 4 Dossier.
 - `StepGoals.tsx` hardcodes the concentration and specialization lists instead of using the shared types.
-- There is no automated test suite. The credit, budget and GPA maths in `src/lib/creditProgress.ts` and the mastery logic in `src/learn/lib/` would be the first things worth covering.
+- Only the credit, budget and GPA maths have automated tests (`npm test`). The mastery logic in `src/learn/lib/` is the next thing worth covering.
 
 ## Known data gaps
 

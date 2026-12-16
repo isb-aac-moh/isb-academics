@@ -12,9 +12,9 @@ function newId(): string {
 }
 
 // Declarative registry for the one PostgREST embedded-resource join this app makes
-// (`courses!inner(name, code)` off learn_courses) — see learn/lib/db.ts's fetchCourses.
+// (`course_codes!inner(name, code)` off learn_courses) — see learn/lib/db.ts's fetchCourses.
 const EMBEDS: Record<string, Record<string, { table: string; localKey: string; foreignKey: string }>> = {
-  learn_courses: { courses: { table: "courses", localKey: "course_code", foreignKey: "code" } },
+  learn_courses: { course_codes: { table: "course_codes", localKey: "course_code", foreignKey: "code" } },
 };
 
 function splitTopLevel(cols: string): string[] {

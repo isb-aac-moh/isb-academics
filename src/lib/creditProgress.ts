@@ -1,7 +1,7 @@
 import type { Course, ConcentrationArea, IndustrySpecialization, StudentAcademicProfile } from "../types";
 import type { BidPlanEntry } from "../hooks/useBidPlan";
-import { TOTAL_BID_POINTS, RESERVE_PER_REMAINING_CREDIT, TOTAL_ELECTIVE_CREDITS_REQUIRED } from "../hooks/useBidPlan";
-import { isTermComplete } from "./termCalendar";
+import type { ActualEnrollment } from "../hooks/useActualEnrollments";
+import { isRoundOver, type CohortRules, type CohortTerm } from "./cohort";
 
 export const REQUIRED_CREDITS_PER_AREA = 6;
 
@@ -23,7 +23,7 @@ export const BIDDABLE_TERM_ORDER = [
 ];
 
 // Fallback used until app_settings.term_credit_limits loads, and to fill in
-// any term the admin-edited value is missing — see useAppSettings.
+// any term the admin-edited value is missing — see useCohort.
 export const DEFAULT_TERM_CREDIT_LIMITS: Record<string, { min: number; max: number }> = {
   "Term 4": { min: 3, max: 4 },
   "Term 5": { min: 3, max: 5 },
@@ -47,10 +47,10 @@ export function isBiddableTerm(term: string) {
  * (BidPlanEntry.actual_points is null) — the Credit Tracker prompts these first,
  * before falling back to a blank "log a confirmed course" picker, since the plan
  * is usually right and re-typing it is wasted effort. `actual_points = 0` means
- * "resolved, didn't get it"; a real winning bid is always >= MIN_BID_PER_COURSE.
+ * "resolved, didn't get it"; a real winning bid is always >= the batch's minimum bid.
  */
-export function pendingReconciliations(bidEntries: BidPlanEntry[], today: Date = new Date()): BidPlanEntry[] {
-  return bidEntries.filter((e) => e.course_id && isBiddableTerm(e.term) && isTermComplete(e.term, today) && e.actual_points === null);
+export function pendingReconciliations(bidEntries: BidPlanEntry[], terms: CohortTerm[], today: Date = new Date()): BidPlanEntry[] {
+  return bidEntries.filter((e) => e.course_id && isBiddableTerm(e.term) && isRoundOver(e.term, terms, today) && e.actual_points === null);
 }
 
 /** A student's mandatorily-converted Flexi Core courses — the only Flexi picks that count toward credit. */
@@ -124,11 +124,11 @@ export function totalElectiveCreditsSecured(profile: StudentAcademicProfile, cou
  * points ISB wants held back for still-unsecured credits, which is a soft
  * warning, not a hard cap (a student can still submit that plan).
  */
-export function computeBidBudget(profile: StudentAcademicProfile, courses: Course[], bidEntries: SecuredCourseEntry[], pointsPlanned: number) {
+export function computeBidBudget(profile: StudentAcademicProfile, courses: Course[], bidEntries: SecuredCourseEntry[], pointsPlanned: number, rules: CohortRules) {
   const creditsSecured = totalElectiveCreditsSecured(profile, courses, bidEntries);
-  const reserved = Math.max(0, TOTAL_ELECTIVE_CREDITS_REQUIRED - creditsSecured) * RESERVE_PER_REMAINING_CREDIT;
+  const reserved = Math.max(0, rules.electiveCreditsRequired - creditsSecured) * rules.reservePerCredit;
   const exchangePointsUsed = (profile.international_exchange_points_used ?? 0) + (profile.inter_campus_exchange_points_used ?? 0);
-  const pointsAvailable = TOTAL_BID_POINTS - pointsPlanned - exchangePointsUsed;
+  const pointsAvailable = rules.totalBidPoints - pointsPlanned - exchangePointsUsed;
   const remainingPoints = pointsAvailable - reserved;
   return { creditsSecured, reserved, exchangePointsUsed, pointsAvailable, remainingPoints };
 }
@@ -158,8 +158,38 @@ export function allCoursesForArea(
 }
 
 // Which term(s)/block week(s) are the current bidding round — admin-editable via
-// app_settings (see useAppSettings) rather than hardcoded, since the round changes
+// the batch (see useCohort) rather than hardcoded, since the round changes
 // on ISB's own schedule and shouldn't require a code change + redeploy to update.
 export function isLiveNow(term: string, liveBiddingTerms: string[]) {
   return liveBiddingTerms.includes(term);
+}
+
+// ISB's actual scale, confirmed against a real elearn.isb.edu letter grade
+// report (Eshan's own Term 1: C=2, B=3, A-=3.5, credit-weighted average
+// reproduced that report's GPA of 3.18 exactly). Whole letters sit on integers
+// (A=4, B=3, C=2, D=1, F=0); the "-" grades shift down by 0.5. ISB has no "+"
+// grades. Only C/B/A- are directly confirmed — the rest follow that same
+// confirmed step pattern, not independently verified.
+// Pass/Fail-designated courses are excluded from GPA per the Programme
+// Structure doc; the letter grade "F" (a real failing grade, not a Pass/Fail
+// course) still counts.
+export const GRADE_POINTS: Record<string, number> = {
+  "A": 4.0, "A-": 3.5,
+  "B": 3.0, "B-": 2.5,
+  "C": 2.0, "C-": 1.5,
+  "D": 1.0, "F": 0.0,
+};
+
+export function computeGPA(entries: ActualEnrollment[], courses: Course[]): number | null {
+  let creditSum = 0;
+  let pointSum = 0;
+  for (const e of entries) {
+    const points = e.grade ? GRADE_POINTS[e.grade] : undefined;
+    if (points === undefined) continue;
+    const course = courses.find((c) => c.id === e.course_id);
+    const credits = course ? Number(course.credits) : 0;
+    creditSum += credits;
+    pointSum += credits * points;
+  }
+  return creditSum > 0 ? pointSum / creditSum : null;
 }

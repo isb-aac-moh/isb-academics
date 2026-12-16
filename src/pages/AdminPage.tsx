@@ -2,21 +2,26 @@
  * Admin — for the AAC resource coordinator (Anuj) to manage courses, resources,
  * and notifications without needing a code change. Gated on user.is_admin (App.tsx).
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
-import { LayoutGrid, GraduationCap, BookOpen, Megaphone, Pin, Link2, ArrowUp, ArrowDown, Sparkles } from "lucide-react";
+import { LayoutGrid, GraduationCap, BookOpen, Megaphone, Pin, Link2, ArrowUp, ArrowDown, Sparkles, CalendarDays, ListChecks, Upload, Users } from "lucide-react";
 import { COLOR, FONT } from "../lib/theme";
 import { useCourses } from "../hooks/useCourses";
 import { useCourseGradingProfiles } from "../hooks/useCourseGradingProfiles";
 import { useResources } from "../hooks/useResources";
 import { useNotifications } from "../hooks/useNotifications";
 import { useNavLinks } from "../hooks/useNavLinks";
-import { useAppSettings } from "../hooks/useAppSettings";
+import { useCohort } from "../hooks/useCohort";
+import { useBatches, pickInitialBatch, rememberBatch, type Batch } from "../hooks/useBatches";
+import BatchesAdmin from "./admin/BatchesAdmin";
+import TermSetupAdmin from "./admin/TermSetupAdmin";
+import ImportAdmin from "./admin/ImportAdmin";
+import TeamAdmin from "./admin/TeamAdmin";
 import { useDashboardPopups } from "../hooks/useDashboardPopups";
 import { supabase } from "../lib/supabase";
 import { uploadCustomPage } from "../lib/customPages";
 import { RESOURCE_TABS, NOTIFICATION_TAGS, ALL_TERMS, POPUP_PAGES } from "../lib/options";
-import { BIDDABLE_TERM_ORDER } from "../lib/creditProgress";
+import { BIDDABLE_TERM_ORDER, DEFAULT_TERM_CREDIT_LIMITS } from "../lib/creditProgress";
 import { NAV_LINK_ICONS, type NavLinkIconKey } from "../lib/navLinkIcons";
 import { POPUP_ICONS, type PopupIconKey } from "../lib/popupIcons";
 import type { ConcentrationArea, IndustrySpecialization, TermCode, ResourceType, NotificationTag, Course, NavLinkType, NavLinkVisibility, CourseGradingProfile, GroupFormation, AttendancePolicy, PopupFrequency, PopupPrimaryAction } from "../types";
@@ -35,19 +40,29 @@ const CONCENTRATIONS: ConcentrationArea[] = [
 ];
 const SPECIALIZATIONS: IndustrySpecialization[] = ["Healthcare", "Manufacturing", "Public Policy", "Infrastructure"];
 
-type Tab = "overview" | "courses" | "resources" | "notifications" | "nav-links" | "popups";
+type Tab = "overview" | "batches" | "term-setup" | "import" | "courses" | "resources" | "notifications" | "nav-links" | "popups" | "team";
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: "overview", label: "Overview", icon: <LayoutGrid size={14} /> },
+  { key: "batches", label: "Batches", icon: <CalendarDays size={14} /> },
+  { key: "term-setup", label: "Term setup", icon: <ListChecks size={14} /> },
+  { key: "import", label: "Import", icon: <Upload size={14} /> },
   { key: "courses", label: "Courses", icon: <GraduationCap size={14} /> },
   { key: "resources", label: "Resources", icon: <BookOpen size={14} /> },
   { key: "notifications", label: "Notice Board", icon: <Megaphone size={14} /> },
   { key: "nav-links", label: "Nav Links", icon: <Link2 size={14} /> },
   { key: "popups", label: "Popups", icon: <Sparkles size={14} /> },
+  { key: "team", label: "Team", icon: <Users size={14} /> },
 ];
 
 export default function AdminPage() {
   const { tab } = useParams<{ tab: string }>();
   const navigate = useNavigate();
+  const { cohort } = useCohort();
+  const batchesApi = useBatches();
+  const [picked, setPicked] = useState<string>();
+  const batchId = picked ?? pickInitialBatch(batchesApi.batches, cohort?.id);
+  const batch = batchesApi.batches.find((b) => b.id === batchId);
+  const pick = (id: string) => { setPicked(id); rememberBatch(id); };
 
   if (!tab || !TABS.some((t) => t.key === tab)) return <Navigate to="/admin/overview" replace />;
   const activeTab = tab as Tab;
@@ -56,7 +71,18 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen pb-24" style={{ background: COLOR.bg }}>
       <header className="px-5 md:px-8 pt-10 pb-4 border-b" style={{ borderColor: COLOR.borderLight }}>
-        <h1 style={{ fontFamily: FONT.serif, fontSize: 26, fontWeight: 500, color: COLOR.ink }}>Admin</h1>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h1 style={{ fontFamily: FONT.serif, fontSize: 26, fontWeight: 500, color: COLOR.ink }}>Admin</h1>
+          {/* Every tab except Team works on one batch at a time; this picks which. */}
+          <label className="flex items-center gap-2" style={{ fontSize: 12.5, fontFamily: FONT.sans, color: COLOR.ink2 }}>
+            Working on
+            <select value={batch?.id ?? ""} onChange={(e) => pick(e.target.value)} style={{ ...inputStyle, width: "auto", fontWeight: 600 }}>
+              {batchesApi.batches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}{b.is_active ? "" : " (switched off)"}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="flex gap-2 mt-4 flex-wrap">
           {TABS.map((t) => (
             <button
@@ -76,9 +102,16 @@ export default function AdminPage() {
       </header>
 
       <main className="px-5 md:px-8 pt-6" style={{ maxWidth: 1600 }}>
-        {activeTab === "overview" && <Overview onNavigate={goToTab} />}
-        {activeTab === "courses" && <CoursesAdmin />}
-        {activeTab === "resources" && <ResourcesAdmin />}
+        {activeTab === "team" && <TeamAdmin />}
+        {activeTab !== "team" && !batch && (
+          <p style={{ fontSize: 13, color: COLOR.ink3, fontFamily: FONT.sans }}>{batchesApi.loading ? "Loading batches…" : batchesApi.error ?? "No batches yet."}</p>
+        )}
+        {batch && activeTab === "overview" && <Overview onNavigate={goToTab} batch={batch} saveBatch={batchesApi.saveBatch} />}
+        {batch && activeTab === "batches" && <BatchesAdmin batch={batch} api={batchesApi} onPick={pick} />}
+        {batch && activeTab === "term-setup" && <TermSetupAdmin batch={batch} />}
+        {batch && activeTab === "import" && <ImportAdmin batch={batch} />}
+        {batch && activeTab === "courses" && <CoursesAdmin batch={batch} />}
+        {batch && activeTab === "resources" && <ResourcesAdmin batch={batch} />}
         {activeTab === "notifications" && <NotificationsAdmin />}
         {activeTab === "nav-links" && <NavLinksAdmin />}
         {activeTab === "popups" && <PopupsAdmin />}
@@ -87,9 +120,12 @@ export default function AdminPage() {
   );
 }
 
-function Overview({ onNavigate }: { onNavigate: (t: Tab) => void }) {
-  const { courses } = useCourses(true);
-  const { resources } = useResources();
+type SaveBatch = ReturnType<typeof useBatches>["saveBatch"];
+
+function Overview({ onNavigate, batch, saveBatch }: { onNavigate: (t: Tab) => void; batch: Batch; saveBatch: SaveBatch }) {
+  const { courses } = useCourses(true, batch.id);
+  const { resources: allResources } = useResources();
+  const resources = inBatch(allResources, courses, batch.id);
   const { notifications } = useNotifications();
 
   const activeCourses = courses.filter((c) => c.is_active).length;
@@ -105,8 +141,8 @@ function Overview({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         <StatCard label="Missing faculty" value={courses.filter((c) => !c.professor || c.professor === "TBD").length} sub="courses with TBD professor" onClick={() => onNavigate("courses")} />
       </div>
 
-      <LiveBiddingSettings />
-      <TermCreditLimitsSettings />
+      <LiveBiddingSettings batch={batch} saveBatch={saveBatch} />
+      <TermCreditLimitsSettings batch={batch} saveBatch={saveBatch} />
 
       <p style={{ fontSize: 13, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink, marginBottom: 10 }}>Resources by category</p>
       <div className="space-y-1.5 mb-8" style={{ maxWidth: 420 }}>
@@ -146,8 +182,8 @@ function Overview({ onNavigate }: { onNavigate: (t: Tab) => void }) {
 // a new bidding round. Now just an admin-editable setting.
 const BIDDABLE_TERMS = BIDDABLE_TERM_ORDER;
 
-function LiveBiddingSettings() {
-  const { liveBiddingTerms, loading, saveLiveBiddingTerms } = useAppSettings();
+function LiveBiddingSettings({ batch, saveBatch }: { batch: Batch; saveBatch: SaveBatch }) {
+  const liveBiddingTerms = batch.live_bidding_terms;
   const [saving, setSaving] = useState(false);
 
   async function toggle(term: string) {
@@ -155,17 +191,16 @@ function LiveBiddingSettings() {
     const next = liveBiddingTerms.includes(term)
       ? liveBiddingTerms.filter((t) => t !== term)
       : [...liveBiddingTerms, term];
-    await saveLiveBiddingTerms(next);
+    const error = await saveBatch(batch.id, { live_bidding_terms: next });
     setSaving(false);
+    if (error) alert(`Couldn't save: ${error}`);
   }
-
-  if (loading) return null;
 
   return (
     <div style={{ padding: 16, borderRadius: 10, background: COLOR.surface, border: `1px solid ${COLOR.borderLight}`, marginBottom: 20 }}>
       <p style={{ fontSize: 13, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink, marginBottom: 4 }}>Live bidding round</p>
       <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans, marginBottom: 10 }}>
-        Which term(s)/block week(s) show as "Live now" in the Bidding Planner right now.
+        Which term(s)/block week(s) show as "Live now" in the Bidding Planner right now, for {batch.name}.
       </p>
       <div className="flex flex-wrap gap-1.5">
         {BIDDABLE_TERMS.map((term) => (
@@ -181,8 +216,8 @@ function LiveBiddingSettings() {
 // constant in creditProgress.ts. Now admin-editable for the same reason
 // live_bidding_terms is: ISB's own limits can change term to term without needing
 // a code change + redeploy.
-function TermCreditLimitsSettings() {
-  const { termCreditLimits, loading, saveTermCreditLimits } = useAppSettings();
+function TermCreditLimitsSettings({ batch, saveBatch }: { batch: Batch; saveBatch: SaveBatch }) {
+  const termCreditLimits = useMemo(() => ({ ...DEFAULT_TERM_CREDIT_LIMITS, ...batch.term_credit_limits }), [batch.term_credit_limits]);
   const [draft, setDraft] = useState(termCreditLimits);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -198,12 +233,11 @@ function TermCreditLimitsSettings() {
 
   async function handleSave() {
     setSaving(true);
-    await saveTermCreditLimits(draft);
+    const error = await saveBatch(batch.id, { term_credit_limits: draft });
     setSaving(false);
-    setDirty(false);
+    if (error) alert(`Couldn't save: ${error}`);
+    else setDirty(false);
   }
-
-  if (loading) return null;
 
   return (
     <div style={{ padding: 16, borderRadius: 10, background: COLOR.surface, border: `1px solid ${COLOR.borderLight}`, marginBottom: 20 }}>
@@ -264,8 +298,8 @@ const EMPTY_COURSE = {
   concentration_areas: [] as ConcentrationArea[], industry_specializations: [] as IndustrySpecialization[],
 };
 
-function CoursesAdmin() {
-  const { courses, reload } = useCourses(true); // admin sees disabled courses too
+function CoursesAdmin({ batch }: { batch: Batch }) {
+  const { courses, reload } = useCourses(true, batch.id); // admin sees disabled courses too
   const { profiles: gradingProfiles, reload: reloadGrading } = useCourseGradingProfiles();
   const [form, setForm] = useState({ ...EMPTY_COURSE });
   const [editId, setEditId] = useState<string | null>(null);
@@ -307,10 +341,11 @@ function CoursesAdmin() {
 
   async function handleSave() {
     if (!form.name.trim()) return;
+    // A new course goes into the batch picked at the top of Admin; an edit keeps the batch it has.
     setSaving(true);
     const { error } = editId
       ? await supabase.from("courses").update(form).eq("id", editId)
-      : await supabase.from("courses").insert(form);
+      : await supabase.from("courses").insert({ ...form, cohort_id: batch.id });
     setSaving(false);
     if (!error) {
       setForm({ ...EMPTY_COURSE });
@@ -644,11 +679,19 @@ function UploadHtmlButton({ onUploaded }: { onUploaded: (url: string) => void })
   );
 }
 
+// The resources one batch sees: course resources for its courses, whole-term ones it owns, and
+// Platform Directory and General ones (no batch), which every batch shares.
+function inBatch<R extends { course_id: string | null; cohort_id?: string | null }>(resources: R[], courses: Course[], batchId: string) {
+  const ids = new Set(courses.map((c) => c.id));
+  return resources.filter((r) => (r.course_id ? ids.has(r.course_id) : !r.cohort_id || r.cohort_id === batchId));
+}
+
 const EMPTY_RESOURCE = { title: "", url: "", description: "", resource_type: "General" as ResourceType, term: "", course_id: "", pinned: false, pinned_global: false };
 
-function ResourcesAdmin() {
-  const { resources, reload } = useResources();
-  const { courses } = useCourses(true);
+function ResourcesAdmin({ batch }: { batch: Batch }) {
+  const { resources: allResources, reload } = useResources();
+  const { courses } = useCourses(true, batch.id);
+  const resources = inBatch(allResources, courses, batch.id);
   const [form, setForm] = useState({ ...EMPTY_RESOURCE });
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -682,6 +725,8 @@ function ResourcesAdmin() {
       resource_type: form.resource_type,
       term: isCourseScoped && form.term ? form.term : null,
       course_id: isCourseScoped && form.course_id ? form.course_id : null,
+      // A whole-term resource (no course) belongs to this batch; a course resource follows its course.
+      cohort_id: isCourseScoped && form.term && !form.course_id ? batch.id : null,
       pinned: form.pinned,
       pinned_global: form.pinned_global,
     };

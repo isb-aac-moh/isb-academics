@@ -1,5 +1,4 @@
 import { COLOR, FONT } from "../../lib/theme";
-import { TOTAL_BID_POINTS } from "../../hooks/useBidPlan";
 import type { BidPlanEntry } from "../../hooks/useBidPlan";
 import { BIDDABLE_TERM_ORDER } from "../../lib/creditProgress";
 import type { Course, StudentAcademicProfile } from "../../types";
@@ -12,6 +11,7 @@ interface Props {
   pointsPlanned: number;
   reserved: number;
   exchangePointsUsed: number;
+  totalBidPoints: number;
   termCreditLimits: Record<string, { min: number; max: number }>;
   onRemove: (id: string) => void;
 }
@@ -19,14 +19,14 @@ interface Props {
 // Term order for the per-term boxes — matches ISB's bidding sequence.
 const TERM_ORDER = BIDDABLE_TERM_ORDER;
 
-export default function StepBudget({ profile, save, entries, courses, pointsPlanned, reserved, exchangePointsUsed, termCreditLimits, onRemove }: Props) {
+export default function StepBudget({ profile, save, entries, courses, pointsPlanned, reserved, exchangePointsUsed, totalBidPoints, termCreditLimits, onRemove }: Props) {
   return (
     <div>
       <p style={{ fontFamily: FONT.serif, fontSize: 15, color: COLOR.ink2, marginBottom: 20, lineHeight: 1.6 }}>
-        This is your own ledger — a running check against the 4,500-point budget as you decide what to bid. Nothing here is submitted to Registro.
+        This is your own ledger — a running check against the {totalBidPoints.toLocaleString()}-point budget as you decide what to bid. Nothing here is submitted to Registro.
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <Stat label="Total points" value={TOTAL_BID_POINTS} />
+        <Stat label="Total points" value={totalBidPoints} />
         <Stat label="Planned so far" value={pointsPlanned} />
         <Stat label="Reserved for remaining credits" value={reserved} />
       </div>

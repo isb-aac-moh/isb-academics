@@ -3,6 +3,8 @@ export interface User {
   name: string;
   email: string;
   is_admin?: boolean;
+  cohort_year?: number | null; // with campus, picks the user's batch (cohorts); null until they choose
+  campus?: string | null;
 }
 
 // The six ISB concentration areas + four industry specializations.
@@ -39,6 +41,7 @@ export interface Course {
   academic_area: string | null; // ASA's academic-area code, e.g. "FINC", "ORBH"
   academic_associates: string[];
   overview_video_url: string | null;
+  cohort_id: string; // the batch this course row belongs to (cohorts.id); each batch has its own rows
 }
 
 // From ISB's Atrium Faculty list. Only visible to signed-in users (RLS).
@@ -197,6 +200,7 @@ export interface Resource {
   created_at: string;
   pinned: boolean; // sorts first within its own section/tab (e.g. top of a course's "Other" tab)
   pinned_global: boolean; // shows in a sticky banner at the top of Course Resources regardless of filters
+  cohort_id?: string | null; // set for a whole-term resource (no course); null = every batch
 }
 
 export type NotificationTag = "Urgent" | "Important" | "Info" | "General";
@@ -243,15 +247,6 @@ export interface DashboardPopup {
   primary_action: PopupPrimaryAction;
   primary_target: string | null; // internal path or external URL, required unless action is "dismiss"
   secondary_label: string | null; // null/blank hides the secondary (dismiss-only) button
-  updated_at: string;
-}
-
-// Singleton settings row — see supabase/migrations/20260728090000_app_settings.sql.
-export interface AppSettings {
-  id: true;
-  live_bidding_terms: string[];
-  pulse_check_cutoff: string;
-  term_credit_limits: Record<string, { min: number; max: number }>;
   updated_at: string;
 }
 

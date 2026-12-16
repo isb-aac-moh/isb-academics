@@ -5,6 +5,7 @@ import { isDemoMode } from "./lib/demoMode";
 import { AUTH_STORAGE_KEY, CONSENT_RETURN_KEY } from "./lib/supabase";
 import { lazyWithReload } from "./lib/lazyWithReload";
 import Login from "./pages/Login";
+import ChooseBatch from "./pages/ChooseBatch";
 import Layout from "./components/Layout";
 import RequireAdmin from "./components/RequireAdmin";
 import { AppShellSkeleton } from "./components/Skeleton";
@@ -72,6 +73,11 @@ export default function App() {
 
   if (!user) {
     return <Login notProvisioned={notProvisioned} onSignOut={signOut} />;
+  }
+
+  // A new account picks its batch once; every page depends on it. The recruiter demo has none to pick.
+  if (user.cohort_year == null && !isDemoMode()) {
+    return <ChooseBatch onSignOut={signOut} />;
   }
 
   return (

@@ -4,7 +4,7 @@
 // "course" or a "pulse check" is.
 import {
   DEMO_COURSES, DEMO_GATING_COURSES, DEMO_FACULTY, DEMO_COURSE_FACULTY, DEMO_FACULTY_RATINGS,
-  DEMO_GRADING_PROFILES, DEMO_RESOURCES, DEMO_NOTIFICATIONS, DEMO_APP_SETTINGS,
+  DEMO_GRADING_PROFILES, DEMO_RESOURCES, DEMO_NOTIFICATIONS, DEMO_COHORT, DEMO_COHORT_TERMS,
   DEMO_ACADEMIC_PROFILE, DEMO_BID_PLAN_ENTRIES, DEMO_ACTUAL_ENROLLMENTS, DEMO_PULSE_SUBMISSIONS,
   pulseResultsForTerm, pulseHistogramsForTerm,
 } from "./demoData";
@@ -16,7 +16,8 @@ import {
 
 export function buildDemoSeed(): Record<string, unknown[]> {
   return {
-    courses: DEMO_COURSES,
+    courses: DEMO_COURSES.map((c) => ({ ...c, cohort_id: DEMO_COHORT.id })),
+    course_codes: DEMO_COURSES.map((c) => ({ code: c.code, name: c.name, term: c.term })),
     gating_core_courses: DEMO_GATING_COURSES,
     faculty: DEMO_FACULTY,
     course_faculty: DEMO_COURSE_FACULTY,
@@ -26,7 +27,8 @@ export function buildDemoSeed(): Record<string, unknown[]> {
     notifications: DEMO_NOTIFICATIONS,
     nav_links: [],
     dashboard_popups: [],
-    app_settings: [DEMO_APP_SETTINGS],
+    cohorts: [DEMO_COHORT],
+    cohort_terms: DEMO_COHORT_TERMS,
     student_academic_profiles: [DEMO_ACADEMIC_PROFILE],
     bid_plan_entries: DEMO_BID_PLAN_ENTRIES,
     actual_enrollments: DEMO_ACTUAL_ENROLLMENTS,
@@ -45,6 +47,10 @@ export function buildDemoSeed(): Record<string, unknown[]> {
 }
 
 export const demoRpcHandlers = {
+  my_cohort: (_params: Record<string, unknown> | undefined, store: Record<string, Record<string, unknown>[]>) => {
+    const cohort = store.cohorts?.[0];
+    return cohort ? { ...cohort, terms: (store.cohort_terms ?? []).filter((t) => t.cohort_id === cohort.id) } : null;
+  },
   pulse_check_results_by_term: (params?: Record<string, unknown>) => pulseResultsForTerm(params?.p_term as string),
   pulse_check_histogram_by_term: (params?: Record<string, unknown>) => pulseHistogramsForTerm(params?.p_term as string),
   learn_admin_cohort_stats: () => DEMO_COHORT_STATS,

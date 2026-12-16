@@ -18,51 +18,22 @@ import { PageSkeleton } from "../components/Skeleton";
 import { useCourses } from "../hooks/useCourses";
 import { useAcademicProfile } from "../hooks/useAcademicProfile";
 import { useActualEnrollments, type ActualEnrollment } from "../hooks/useActualEnrollments";
-import { useBidPlan, TOTAL_BID_POINTS, TOTAL_ELECTIVE_CREDITS_REQUIRED } from "../hooks/useBidPlan";
+import { useBidPlan } from "../hooks/useBidPlan";
 import type { BidPlanEntry } from "../hooks/useBidPlan";
-import { TERM_SEQUENCE } from "../lib/termCalendar";
+import { useCohort } from "../hooks/useCohort";
+import { termSequence } from "../lib/cohort";
+import NoCohortNotice from "../components/NoCohortNotice";
 import {
   REQUIRED_CREDITS_PER_AREA, isBiddableTerm, pendingReconciliations,
-  totalElectiveCreditsSecured, computeBidBudget, creditsCountingToward,
+  totalElectiveCreditsSecured, computeBidBudget, creditsCountingToward, computeGPA,
 } from "../lib/creditProgress";
 import Dropdown, { type DropdownGroup } from "../components/Dropdown";
 import ConcentrationChoice from "../components/ConcentrationChoice";
 import type { Course, StudentAcademicProfile, User } from "../types";
 
-const TERM_ORDER = TERM_SEQUENCE.filter(isBiddableTerm);
 const EARLIER_TERMS = ["Term 1", "Term 2", "Term 3"];
 const GRADE_OPTIONS = ["A", "A-", "B", "B-", "C", "C-", "D", "F", "Pass", "Fail"];
 const GRADE_GROUPS: DropdownGroup[] = [{ label: "Grade", options: GRADE_OPTIONS.map((g) => ({ value: g, label: g })) }];
-
-// ISB's actual scale, confirmed against a real elearn.isb.edu letter grade
-// report (Eshan's own Term 1: C=2, B=3, A-=3.5, credit-weighted average
-// reproduced that report's GPA of 3.18 exactly). Whole letters sit on integers
-// (A=4, B=3, C=2, D=1, F=0); the "-" grades shift down by 0.5. ISB has no "+"
-// grades. Only C/B/A- are directly confirmed — the rest follow that same
-// confirmed step pattern, not independently verified.
-// Pass/Fail-designated courses are excluded from GPA per the Programme
-// Structure doc; the letter grade "F" (a real failing grade, not a Pass/Fail
-// course) still counts.
-const GRADE_POINTS: Record<string, number> = {
-  "A": 4.0, "A-": 3.5,
-  "B": 3.0, "B-": 2.5,
-  "C": 2.0, "C-": 1.5,
-  "D": 1.0, "F": 0.0,
-};
-
-function computeGPA(entries: ActualEnrollment[], courses: Course[]): number | null {
-  let creditSum = 0;
-  let pointSum = 0;
-  for (const e of entries) {
-    const points = e.grade ? GRADE_POINTS[e.grade] : undefined;
-    if (points === undefined) continue;
-    const course = courses.find((c) => c.id === e.course_id);
-    const credits = course ? Number(course.credits) : 0;
-    creditSum += credits;
-    pointSum += credits * points;
-  }
-  return creditSum > 0 ? pointSum / creditSum : null;
-}
 
 export default function CreditTracker() {
   const { user } = useOutletContext<{ user: User }>();
@@ -70,18 +41,22 @@ export default function CreditTracker() {
   const { profile, save } = useAcademicProfile(user.id);
   const { entries: bidEntries, resolveEntry } = useBidPlan(user.id);
   const { entries, addEntry, updateEntry, removeEntry, upsertGrade, pointsPaid } = useActualEnrollments(user.id);
+  const { cohort, loading: cohortLoading } = useCohort();
   const posthog = usePostHog();
 
-  if (coursesLoading || !profile) {
+  if (coursesLoading || cohortLoading || !profile) {
     return <PageSkeleton variant="dashboard" />;
   }
+  if (!cohort) return <NoCohortNotice />;
+
+  const termOrder = termSequence(cohort.terms).filter(isBiddableTerm);
 
   const creditsSecured = totalElectiveCreditsSecured(profile, courses, entries);
   const gpa = computeGPA(entries, courses);
-  const { reserved, exchangePointsUsed, pointsAvailable, remainingPoints } = computeBidBudget(profile, courses, entries, pointsPaid);
+  const { reserved, exchangePointsUsed, pointsAvailable, remainingPoints } = computeBidBudget(profile, courses, entries, pointsPaid, cohort);
   const overFullBudget = pointsAvailable < 0;
   const dippingIntoReserve = !overFullBudget && remainingPoints < 0;
-  const pending = pendingReconciliations(bidEntries);
+  const pending = pendingReconciliations(bidEntries, cohort.terms);
 
   const areas: { name: string; kind: "concentration" | "specialization" }[] = [
     ...profile.target_concentrations.map((c) => ({ name: c, kind: "concentration" as const })),
@@ -116,7 +91,7 @@ export default function CreditTracker() {
             icon={<GraduationCap size={17} />}
             label="Elective credits secured"
             value={creditsSecured}
-            total={TOTAL_ELECTIVE_CREDITS_REQUIRED}
+            total={cohort.electiveCreditsRequired}
           />
           <StatCard
             icon={<Wallet size={17} />}
@@ -138,7 +113,7 @@ export default function CreditTracker() {
           />
         </div>
         <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans, marginTop: 10, maxWidth: 560, lineHeight: 1.5 }}>
-          Out of your full {TOTAL_BID_POINTS.toLocaleString()}-point budget, minus {exchangePointsUsed} exchange points already
+          Out of your full {cohort.totalBidPoints.toLocaleString()}-point budget, minus {exchangePointsUsed} exchange points already
           spent (edit that in the Bidding Planner's Bid Budget step). ISB also asks you to hold back 100 points per elective
           credit you still need ({reserved} pts right now). GPA uses ISB's own scale (A=4.0, B=3.0, C=2.0, D=1.0, F=0,
           +/- shifts by 0.5), credit-weighted across every graded course.
@@ -190,6 +165,7 @@ export default function CreditTracker() {
           <SectionLabel>Log a confirmed course</SectionLabel>
           <AddEntryForm
             courses={courses}
+            termOrder={termOrder}
             entries={entries}
             onAdd={async (entry) => {
               const course = courses.find((c) => c.id === entry.course_id);
@@ -203,6 +179,7 @@ export default function CreditTracker() {
           <SectionLabel>Your confirmed courses</SectionLabel>
           <TermLedger
             entries={entries}
+            termOrder={termOrder}
             courses={courses}
             profile={profile}
             save={save}
@@ -423,16 +400,16 @@ function EarlierTermsGrades({
   );
 }
 
-function courseGroups(courses: Course[]): DropdownGroup[] {
-  return TERM_ORDER
+function courseGroups(courses: Course[], termOrder: string[]): DropdownGroup[] {
+  return termOrder
     .map((term) => ({ label: term, options: courses.filter((c) => c.term === term).map((c) => ({ value: c.id, label: c.name, sublabel: `${c.credits}cr` })) }))
     .filter((g) => g.options.length > 0);
 }
 
 function AddEntryForm({
-  courses, entries, onAdd,
+  courses, termOrder, entries, onAdd,
 }: {
-  courses: Course[]; entries: ActualEnrollment[];
+  courses: Course[]; termOrder: string[]; entries: ActualEnrollment[];
   onAdd: (entry: { course_id: string; term: string; points_paid: number; grade: string | null }) => Promise<void>;
 }) {
   const [courseId, setCourseId] = useState("");
@@ -442,7 +419,7 @@ function AddEntryForm({
 
   const alreadyAddedIds = useMemo(() => new Set(entries.map((e) => e.course_id)), [entries]);
   const available = useMemo(() => courses.filter((c) => isBiddableTerm(c.term) && !alreadyAddedIds.has(c.id)), [courses, alreadyAddedIds]);
-  const groups = useMemo(() => courseGroups(available), [available]);
+  const groups = useMemo(() => courseGroups(available, termOrder), [available, termOrder]);
 
   async function handleAdd() {
     if (!courseId) return;
@@ -491,9 +468,9 @@ function AddEntryForm({
 }
 
 function TermLedger({
-  entries, courses, profile, save, onUpdate, onRemove,
+  entries, termOrder, courses, profile, save, onUpdate, onRemove,
 }: {
-  entries: ActualEnrollment[]; courses: Course[];
+  entries: ActualEnrollment[]; termOrder: string[]; courses: Course[];
   profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   onUpdate: (id: string, updates: Partial<Pick<ActualEnrollment, "points_paid" | "grade">>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
@@ -504,7 +481,7 @@ function TermLedger({
 
   return (
     <div className="space-y-2">
-      {TERM_ORDER.map((term) => {
+      {termOrder.map((term) => {
         const termEntries = entries.filter((e) => e.term === term);
         if (termEntries.length === 0) return null;
         const credits = termEntries.reduce((sum, e) => sum + (courses.find((c) => c.id === e.course_id)?.credits ?? 0), 0);
