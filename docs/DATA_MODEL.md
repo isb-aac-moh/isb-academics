@@ -110,6 +110,8 @@ One row per student, keyed on `user_id`. This is the Bidding Planner's core inpu
 | `term3_converted_elective` | text, nullable | Same, for Term 3. |
 | `international_exchange_points_used` | integer, nullable | Self-reported — International Exchange draws from the same 4,500-point pool as regular bidding but isn't modeled as a full flow yet (see ROADMAP). |
 | `inter_campus_exchange_points_used` | integer, nullable | Self-reported, same reasoning. |
+| `onboarded_at` | timestamptz, nullable | When first-sign-in setup (background, goals) was finished. Every profile existing on 2026-12-16 was marked done, and a profile was created for each account that had none. |
+| `share_bid_results` | boolean, nullable | Consent for future batches to see this student's paid points as part of a range (5+ people, no names). Null means not asked yet. Nothing reads it yet. |
 | `cross_listed_concentration_choices` | jsonb, default `{}` | Course code → concentration area. Which single concentration a cross-listed course counts toward (FAQ Q45). Set from the chips in `ConcentrationChoice.tsx` for any course tagged to 2+ concentrations, and the student may pick an area that isn't one of their targets (the course then counts toward neither target). With no entry, `chosenConcentrationFor` in `lib/creditProgress.ts` uses the first target the course matches, then the course's first area. |
 
 **RLS:** `auth.uid() = user_id` for all operations — students can only ever see/edit their own row.
@@ -453,5 +455,6 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 43. `cohorts` (2026-12-16) -- `cohorts` and `cohort_terms`, `courses.cohort_id`, `my_cohort()`; Pulse policies and statistics scoped to the student's batch; `app_settings` retired.
 44. `batch_admin` (2026-12-16) -- `course_codes` (Learn now references it), one course row per batch, `resources.cohort_id`, `create_cohort()`, `user_roles` with `grant_role()` and `revoke_role()`, and `admin_change_log`.
 45. `access_and_batch_choice` (2026-12-16) -- no app writes to `users`; sign-up refused for addresses outside `@isb.edu` and `allowed_outside_emails`; `pending_roles`; `users.cohort_year` and `campus` lose their defaults; `set_my_cohort()` and `set_user_cohort()`.
+46. `onboarding` (2026-12-16) -- `student_academic_profiles.onboarded_at` and `share_bid_results`; a profile row for every existing account.
 
 If you're debugging something that references an older shape (e.g. `resources.category`), check this list — it was real, then removed.

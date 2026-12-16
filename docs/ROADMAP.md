@@ -62,6 +62,18 @@ The recruiter and LinkedIn films show these as done. They aren't yet, and they'r
 - **Cohort awareness, the rest of it.** Since 2026-12-16, batches have their own dates, rules and course rows, and Admin can create a batch, check each term, import lineups, outlines and grading, and grant access. New students pick their batch at first sign-in. Still to do: Flexi Core options per batch, and moving the database to an AAC-owned Supabase organisation.
 - **Handover:** who at AAC owns admin access, the Supabase project and the Vercel team after Co'27 graduates.
 
+**Onboarding: what to ask, and when**
+
+First sign-in asks only what the app uses today: batch, background, goals, and consent to share paid points in ranges ([PRODUCT.md](PRODUCT.md#signing-in)). Add a question only when the feature that reads it ships, and ask it where that feature lives, not by making first sign-in longer:
+
+- **Show last batch's paid-point ranges:** uses `share_bid_results`, already collected. Co'27 needs to answer before graduating in March 2027.
+- **Alumni access:** a student's `@pgp.isb.edu` alumni address, asked near graduation, so access continues after ISB.
+- **Exchange and ELP:** interest and preferences, asked in those tools once ISB's process documents are in.
+- **Compass role kits:** target roles, asked in Compass when role kits ship.
+- **Notices and deadlines:** how a student wants reminders, once the Notice Board or deadline strip ships.
+
+Not asked, because nothing would use it: phone or WhatsApp numbers, section, home city.
+
 **Bigger ideas still open**
 
 - **Full International Exchange flow** (49 partner schools, Preference Round, Bidding Round, allocation). Today students can only self-report exchange points so their budget stays honest. Eshan's call was to build the full page after the lighter version had been used.
