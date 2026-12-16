@@ -4,7 +4,7 @@
  */
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
-import { LayoutGrid, GraduationCap, BookOpen, Megaphone, Pin, Link2, ArrowUp, ArrowDown, Sparkles, CalendarDays, ListChecks, Upload, Users } from "lucide-react";
+import { LayoutGrid, GraduationCap, BookOpen, Megaphone, Pin, Link2, ArrowUp, ArrowDown, Sparkles, CalendarDays, ListChecks, Upload, Users, Compass as CompassIcon } from "lucide-react";
 import { COLOR, FONT } from "../lib/theme";
 import { useCourses } from "../hooks/useCourses";
 import { useCourseGradingProfiles } from "../hooks/useCourseGradingProfiles";
@@ -17,6 +17,8 @@ import BatchesAdmin from "./admin/BatchesAdmin";
 import TermSetupAdmin from "./admin/TermSetupAdmin";
 import ImportAdmin from "./admin/ImportAdmin";
 import TeamAdmin from "./admin/TeamAdmin";
+import ComingUp from "./admin/ComingUp";
+import GuideAdmin from "./admin/GuideAdmin";
 import { useDashboardPopups } from "../hooks/useDashboardPopups";
 import { supabase } from "../lib/supabase";
 import { uploadCustomPage } from "../lib/customPages";
@@ -40,9 +42,10 @@ const CONCENTRATIONS: ConcentrationArea[] = [
 ];
 const SPECIALIZATIONS: IndustrySpecialization[] = ["Healthcare", "Manufacturing", "Public Policy", "Infrastructure"];
 
-type Tab = "overview" | "batches" | "term-setup" | "import" | "courses" | "resources" | "notifications" | "nav-links" | "popups" | "team";
+type Tab = "overview" | "guide" | "batches" | "term-setup" | "import" | "courses" | "resources" | "notifications" | "nav-links" | "popups" | "team";
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: "overview", label: "Overview", icon: <LayoutGrid size={14} /> },
+  { key: "guide", label: "Guide", icon: <CompassIcon size={14} /> },
   { key: "batches", label: "Batches", icon: <CalendarDays size={14} /> },
   { key: "term-setup", label: "Term setup", icon: <ListChecks size={14} /> },
   { key: "import", label: "Import", icon: <Upload size={14} /> },
@@ -103,13 +106,15 @@ export default function AdminPage() {
 
       <main className="px-5 md:px-8 pt-6" style={{ maxWidth: 1600 }}>
         {activeTab === "team" && <TeamAdmin />}
-        {activeTab !== "team" && !batch && (
+        {activeTab === "guide" && <GuideAdmin />}
+        {activeTab !== "team" && activeTab !== "guide" && !batch && (
           <p style={{ fontSize: 13, color: COLOR.ink3, fontFamily: FONT.sans }}>{batchesApi.loading ? "Loading batches…" : batchesApi.error ?? "No batches yet."}</p>
         )}
+        {batch && activeTab === "overview" && <ComingUp />}
         {batch && activeTab === "overview" && <Overview onNavigate={goToTab} batch={batch} saveBatch={batchesApi.saveBatch} />}
         {batch && activeTab === "batches" && <BatchesAdmin batch={batch} api={batchesApi} onPick={pick} />}
         {batch && activeTab === "term-setup" && <TermSetupAdmin batch={batch} />}
-        {batch && activeTab === "import" && <ImportAdmin batch={batch} />}
+        {batch && activeTab === "import" && <ImportAdmin batch={batch} onBatchChange={batchesApi.reload} />}
         {batch && activeTab === "courses" && <CoursesAdmin batch={batch} />}
         {batch && activeTab === "resources" && <ResourcesAdmin batch={batch} />}
         {activeTab === "notifications" && <NotificationsAdmin />}
@@ -201,6 +206,7 @@ function LiveBiddingSettings({ batch, saveBatch }: { batch: Batch; saveBatch: Sa
       <p style={{ fontSize: 13, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink, marginBottom: 4 }}>Live bidding round</p>
       <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans, marginBottom: 10 }}>
         Which term(s)/block week(s) show as "Live now" in the Bidding Planner right now, for {batch.name}.
+        {batch.auto_live_round && " Automatic rounds are on (Batches): tonight this resets to the terms whose bidding dates include the day."}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {BIDDABLE_TERMS.map((term) => (

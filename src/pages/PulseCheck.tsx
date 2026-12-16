@@ -61,7 +61,7 @@ export default function PulseCheck() {
 
       <main className="px-6 md:px-12 space-y-8" style={{ maxWidth: 1600 }}>
         {liveBiddingTerms.length === 0 ? (
-          <p style={{ fontSize: 13, color: COLOR.ink3, fontFamily: FONT.sans }}>No Block Week bidding is live right now.</p>
+          <p style={{ fontSize: 13, color: COLOR.ink3, fontFamily: FONT.sans }}>No bidding round is live right now.</p>
         ) : (
           liveBiddingTerms.map((term) => {
             const termCourses = courses.filter((c) => c.term === term);

@@ -73,7 +73,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
   // alongside a chosen area for students who do.
   const chosenAreaNames = new Set(areas.map((a) => a.name));
   const generalCourses = courses
-    .filter((c) => isBiddableTerm(c.term))
+    .filter((c) => isBiddableTerm(c.term) && !c.is_core) // core courses (e.g. SUET) are never bid on
     .filter((c) => !c.concentration_areas.some((a) => chosenAreaNames.has(a)) && !c.industry_specializations.some((s) => chosenAreaNames.has(s)));
 
   return (
@@ -306,9 +306,10 @@ function CourseRow({
   onAdd: (points: number) => Promise<void>; onRemove?: () => void;
 }) {
   // Already loaded by the Planner before this step renders, so this reads the cached batch.
-  const minBid = useCohort().cohort?.minBid ?? 0;
+  const { minBid, totalBidPoints } = useCohort().cohort ?? { minBid: 0, totalBidPoints: 0 };
   const [points, setPoints] = useState(minBid);
   const [submitting, setSubmitting] = useState(false);
+  const belowMin = points < minBid;
   const exceedsBudget = points > pointsAvailable;
   const exceedsTermLimit = termLimit !== undefined && creditsInTerm + Number(course.credits) > termLimit.max;
   async function handleAdd() {
@@ -383,23 +384,28 @@ function CourseRow({
               />
               <button
                 onClick={handleAdd}
-                disabled={exceedsBudget || exceedsTermLimit || submitting}
+                disabled={belowMin || exceedsBudget || exceedsTermLimit || submitting}
                 style={{
                   padding: "6px 11px", borderRadius: 7, border: "none", fontSize: 12, fontWeight: 700, fontFamily: FONT.sans,
-                  background: exceedsBudget || exceedsTermLimit || submitting ? COLOR.border : COLOR.navyHero,
-                  color: exceedsBudget || exceedsTermLimit || submitting ? COLOR.ink3 : "#fff",
-                  cursor: exceedsBudget || exceedsTermLimit || submitting ? "not-allowed" : "pointer",
+                  background: belowMin || exceedsBudget || exceedsTermLimit || submitting ? COLOR.border : COLOR.navyHero,
+                  color: belowMin || exceedsBudget || exceedsTermLimit || submitting ? COLOR.ink3 : "#fff",
+                  cursor: belowMin || exceedsBudget || exceedsTermLimit || submitting ? "not-allowed" : "pointer",
                 }}
               >
                 {submitting ? "Adding…" : "Add"}
               </button>
             </div>
-            {exceedsBudget && (
+            {belowMin && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
-                Only {pointsAvailable} pts left of your 4,500 budget — lower your bid to add this.
+                The minimum bid is {minBid} points.
               </p>
             )}
-            {!exceedsBudget && exceedsTermLimit && termLimit && (
+            {!belowMin && exceedsBudget && (
+              <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
+                Only {pointsAvailable} pts left of your {totalBidPoints.toLocaleString()} budget — lower your bid to add this.
+              </p>
+            )}
+            {!belowMin && !exceedsBudget && exceedsTermLimit && termLimit && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
                 {course.term} is capped at {termLimit.max} credit{termLimit.max === 1 ? "" : "s"} — this would push you to {creditsInTerm + Number(course.credits)}.
               </p>

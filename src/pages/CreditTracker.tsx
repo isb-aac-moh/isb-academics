@@ -499,6 +499,24 @@ function TermLedger({
   );
 }
 
+// Saves once, when the student leaves the field or presses Enter, instead of on every keystroke.
+function PointsInput({ value, onSave }: { value: number; onSave: (v: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+  const commit = () => {
+    const next = Number(draft) || 0;
+    if (next !== value) onSave(next);
+  };
+  return (
+    <input
+      type="number" min={0} value={draft} aria-label="Points paid"
+      onChange={(ev) => setDraft(ev.target.value)}
+      onBlur={commit}
+      onKeyDown={(ev) => { if (ev.key === "Enter") (ev.target as HTMLInputElement).blur(); }}
+      style={{ ...inputStyle, width: 84, padding: "7px 9px" }}
+    />
+  );
+}
+
 function LedgerRow({
   entry, course, profile, save, onUpdate, onRemove,
 }: {
@@ -514,11 +532,7 @@ function LedgerRow({
         {course?.name ?? "Unknown course"} <span style={{ color: COLOR.ink3 }}>· {course?.credits ?? 0}cr</span>
       </span>
       <div className="flex items-center gap-2 flex-shrink-0">
-        <input
-          type="number" min={0} value={entry.points_paid} aria-label="Points paid"
-          onChange={(ev) => onUpdate(entry.id, { points_paid: Number(ev.target.value) || 0 })}
-          style={{ ...inputStyle, width: 84, padding: "7px 9px" }}
-        />
+        <PointsInput value={entry.points_paid} onSave={(points_paid) => onUpdate(entry.id, { points_paid })} />
         <div style={{ width: 120 }}>
           <Dropdown placeholder="Grade" value={entry.grade ?? ""} onChange={(g) => onUpdate(entry.id, { grade: g || null })} groups={GRADE_GROUPS} clearable />
         </div>

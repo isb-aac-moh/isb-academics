@@ -1,12 +1,19 @@
 import { COLOR, FONT } from "../../lib/theme";
-import { UNDERGRAD_FIELDS, WORK_EX_DOMAINS, WORK_EX_ROLES, TERM2_FLEXI_OPTIONS, TERM3_FLEXI_OPTIONS } from "../../lib/options";
-import type { StudentAcademicProfile, GatingCoreCourse } from "../../types";
+import { UNDERGRAD_FIELDS, WORK_EX_DOMAINS, WORK_EX_ROLES } from "../../lib/options";
+import type { StudentAcademicProfile, GatingCoreCourse, Course } from "../../types";
 
 interface Props {
   profile: StudentAcademicProfile;
   save: (updates: Partial<StudentAcademicProfile>) => void;
   gatingCourses: GatingCoreCourse[];
+  courses: Course[]; // the student's batch catalogue; Flexi Core options come from it
 }
+
+// Flexi Core choices for a term: the batch's non-core courses in that term, so each batch gets its own.
+const flexiOptions = (courses: Course[], term: string) =>
+  courses
+    .filter((c) => c.term === term && !c.is_core)
+    .map((c) => ({ code: c.code, label: c.name.replace(/\s*\(Flexi Core\)\s*$/, "") }));
 
 const CONVERTED_FIELD: Record<"completed_term2_flexi" | "completed_term3_flexi", "term2_converted_elective" | "term3_converted_elective"> = {
   completed_term2_flexi: "term2_converted_elective",
@@ -17,7 +24,9 @@ const CONVERTED_FIELD: Record<"completed_term2_flexi" | "completed_term3_flexi",
 // be an invalid Term 3 Flexi Core plan even though the total-picks cap allows it.
 const BUSINESS_ANALYTICS_CODES = new Set(["BACF2", "BANM2"]);
 
-export default function StepBackground({ profile, save, gatingCourses }: Props) {
+export default function StepBackground({ profile, save, gatingCourses, courses }: Props) {
+  const term2Options = flexiOptions(courses, "Term 2");
+  const term3Options = flexiOptions(courses, "Term 3");
   function toggle(list: string[], code: string, field: "completed_term2_flexi" | "completed_term3_flexi") {
     const convertedField = CONVERTED_FIELD[field];
     if (list.includes(code)) {
@@ -55,7 +64,7 @@ export default function StepBackground({ profile, save, gatingCourses }: Props) 
           Pick 2 (required, no credit) or 3 — the 3rd is mandatorily converted to an elective and is the only one that counts toward your 18 elective credits / concentration.
         </p>
         <div className="flex flex-wrap gap-2">
-          {TERM2_FLEXI_OPTIONS.map((o) => (
+          {term2Options.map((o) => (
             <Chip
               key={o.code}
               active={profile.completed_term2_flexi.includes(o.code)}
@@ -67,7 +76,7 @@ export default function StepBackground({ profile, save, gatingCourses }: Props) 
         </div>
         <ConvertedElectivePicker
           codes={profile.completed_term2_flexi}
-          options={TERM2_FLEXI_OPTIONS}
+          options={term2Options}
           value={profile.term2_converted_elective}
           onChange={(code) => save({ term2_converted_elective: code })}
         />
@@ -82,7 +91,7 @@ export default function StepBackground({ profile, save, gatingCourses }: Props) 
           Only one Business Analytics variant is realistic — ISB only lets you take one of the two.
         </p>
         <div className="flex flex-wrap gap-2">
-          {TERM3_FLEXI_OPTIONS.map((o) => (
+          {term3Options.map((o) => (
             <Chip
               key={o.code}
               active={profile.completed_term3_flexi.includes(o.code)}
@@ -98,7 +107,7 @@ export default function StepBackground({ profile, save, gatingCourses }: Props) 
         </div>
         <ConvertedElectivePicker
           codes={profile.completed_term3_flexi}
-          options={TERM3_FLEXI_OPTIONS}
+          options={term3Options}
           value={profile.term3_converted_elective}
           onChange={(code) => save({ term3_converted_elective: code })}
         />

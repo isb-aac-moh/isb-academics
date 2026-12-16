@@ -150,8 +150,8 @@ export interface StudentAcademicProfile {
   failed_gating_courses: string[]; // ids of GatingCoreCourse the student failed, if any
   target_concentrations: ConcentrationArea[]; // 0-2 per ISB's "at most two" rule; empty = not pursuing one
   target_specialization?: IndustrySpecialization | "none" | "undecided";
-  completed_term2_flexi: string[]; // course codes from TERM2_FLEXI_OPTIONS
-  completed_term3_flexi: string[]; // course codes from TERM3_FLEXI_OPTIONS
+  completed_term2_flexi: string[]; // codes of the batch's Term 2 Flexi Core courses
+  completed_term3_flexi: string[]; // codes of the batch's Term 3 Flexi Core courses
   // Flexi Core doesn't count toward credit on its own — only if a student picks a
   // 3rd course beyond the required 2 does ISB mandatorily convert that extra one
   // into an elective. These track which completed_term*_flexi code (if any) is

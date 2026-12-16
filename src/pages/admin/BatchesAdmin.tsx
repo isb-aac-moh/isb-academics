@@ -33,6 +33,9 @@ function Status({ batch, api }: { batch: Batch; api: Api }) {
     if (!window.confirm(msg)) return;
     setError(await api.saveBatch(batch.id, { is_active: !batch.is_active }));
   }
+  async function toggleAuto() {
+    setError(await api.saveBatch(batch.id, { auto_live_round: !batch.auto_live_round }));
+  }
   return (
     <div style={panel}>
       <Title sub={`Class of ${batch.class_year}, ${batch.campus[0].toUpperCase()}${batch.campus.slice(1)} campus. Batch id: ${batch.id}.`}>{batch.name}</Title>
@@ -42,6 +45,12 @@ function Status({ batch, api }: { batch: Batch; api: Api }) {
         </span>
         <Button quiet onClick={toggle}>{batch.is_active ? "Switch off" : "Switch on"}</Button>
       </div>
+      <label className="flex items-start gap-2" style={{ fontSize: 12.5, fontFamily: FONT.sans, color: COLOR.ink2, marginTop: 14, maxWidth: 680 }}>
+        <input type="checkbox" checked={batch.auto_live_round} onChange={toggleAuto} style={{ marginTop: 3 }} />
+        <span>
+          <b>Open and close bidding rounds automatically.</b> Every night, the live round becomes the terms whose bidding dates (below) include that day, so Planner and Pulse follow ISB's calendar. Switching a term by hand in Overview still works until the next night. Needs "Bidding opens" and "Bidding closes" for every term with bidding.
+        </span>
+      </label>
       {error && <Note tone="error">{error}</Note>}
     </div>
   );
@@ -92,6 +101,7 @@ function TermDates({ batch, api }: { batch: Batch; api: Api }) {
   const problems = rows.flatMap((r) => [
     !r.starts_on || !r.ends_on ? `${r.term}: start and end dates are needed` : null,
     r.starts_on && r.ends_on && r.ends_on < r.starts_on ? `${r.term}: ends before it starts` : null,
+    r.bidding_opens_on && r.bidding_closes_on && r.bidding_closes_on < r.bidding_opens_on ? `${r.term}: bidding closes before it opens` : null,
   ]).filter(Boolean);
 
   function set(term: string, field: keyof CohortTerm, value: string) {
@@ -107,17 +117,17 @@ function TermDates({ batch, api }: { batch: Batch; api: Api }) {
 
   return (
     <div style={panel}>
-      <Title sub={<>Term dates come from ISB's short calendar. "Bidding closes" is the last bidding phase for that term in ISB's long calendar (post-sample drop, or the add phase where there is one); the Credit Tracker asks students "Did you get these?" the day after. Leave it blank for terms with no bidding. A new batch starts with dates moved 52 weeks on from the batch it was copied from, so check every row against ISB's calendar.</>}>
+      <Title sub={<>Term dates come from ISB's short calendar. From ISB's long calendar, "Bidding opens" is the first bidding phase for that term (Phase 1 registration) and "Bidding closes" is the last (post-sample drop, or the add phase where there is one); the Credit Tracker asks students "Did you get these?" the day after it closes. Leave both blank for terms with no bidding. A new batch starts with dates moved 52 weeks on from the batch it was copied from, so check every row against ISB's calendar, or paste them in Import → Term dates.</>}>
         Term dates
       </Title>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", minWidth: 560 }}>
-          <thead><tr><th style={head}>Term</th><th style={head}>Starts</th><th style={head}>Ends</th><th style={head}>Bidding closes</th></tr></thead>
+        <table style={{ borderCollapse: "collapse", minWidth: 720 }}>
+          <thead><tr><th style={head}>Term</th><th style={head}>Starts</th><th style={head}>Ends</th><th style={head}>Bidding opens</th><th style={head}>Bidding closes</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.term}>
                 <td style={{ ...cell, fontWeight: 600, color: COLOR.ink }}>{r.term}</td>
-                {(["starts_on", "ends_on", "bidding_closes_on"] as const).map((f) => (
+                {(["starts_on", "ends_on", "bidding_opens_on", "bidding_closes_on"] as const).map((f) => (
                   <td key={f} style={cell}>
                     <input type="date" aria-label={`${r.term} ${f.replace(/_/g, " ")}`} value={r[f] ?? ""} onChange={(e) => set(r.term, f, e.target.value)} style={{ ...input, width: 150 }} />
                   </td>

@@ -1,0 +1,30 @@
+name: Keep the database awake
+
+# Supabase pauses a free-plan project after 7 days without requests, which takes the app offline
+# until someone restores it in the dashboard. Breaks (late March to mid April, between batches) can
+# run that long. This asks the database one harmless question a day. It reads the Supabase address
+# and public key from the live site, so it needs no secrets and nothing to update if they change.
+# GitHub switches scheduled workflows off after 60 days without commits; re-enable it in Actions.
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 08:47 IST every day
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the database for one row
+        run: |
+          set -euo pipefail
+          site=https://isb-academics.vercel.app
+          js=$(curl -fsS "$site/" | grep -o '/assets/index-[^"]*\.js' | head -1)
+          bundle=$(curl -fsS "$site$js")
+          url=$(grep -o 'https://[a-z0-9]*\.supabase\.co' <<<"$bundle" | head -1)
+          key=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' <<<"$bundle" | head -1)
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$url/rest/v1/gating_core_courses?select=id&limit=1" -H "apikey: $key")
+          echo "Database answered $code"
+          test "$code" = 200

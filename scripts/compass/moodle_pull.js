@@ -1,9 +1,25 @@
 // Runs inside a browser tab signed in to elearn.isb.edu. Reads teaching material one item a second and hands it to
 // moodle_receiver.py. Finished items are skipped on a re-run. Progress: window.__pull. Keep the tab open on Moodle.
-(async function (local, token, only) {
-  const COURSES = { ABTE: 11049, BANM: 10849, BSNS: 10580, CDMA: 11051, ENTR: 10946, ELP: 10806, FADM: 10515, FCRV: 10577, FRNT: 10581, HCEN: 10887, LSAT: 10518, MGEC: 10519, MKTG: 10845, MKTR: 10953, MKTS: 11056, MVCM: 10506, OPMG: 10846, SWPM: 10955, SMDM: 10520, STRG: 10578, SUET: 10956, SEED: 10900, ASMD: 10852, WACM: 10523 };
+//
+// Which courses: `only` is one course code from COURSES, "list" (no download: puts the signed-in student's own
+// enrolled courses in window.__pull.enrolled as {CODE: id}, to check before downloading), or "enrolled" (download
+// every enrolled course). `courses` overrides the list with your own {CODE: id} map. COURSES below is Co'27's.
+(async function (local, token, only, courses) {
+  const CO27 = { ABTE: 11049, BANM: 10849, BSNS: 10580, CDMA: 11051, ENTR: 10946, ELP: 10806, FADM: 10515, FCRV: 10577, FRNT: 10581, HCEN: 10887, LSAT: 10518, MGEC: 10519, MKTG: 10845, MKTR: 10953, MKTS: 11056, MVCM: 10506, OPMG: 10846, SWPM: 10955, SMDM: 10520, STRG: 10578, SUET: 10956, SEED: 10900, ASMD: 10852, WACM: 10523 };
   // Tools that run this in an isolated page context can't see Moodle's M object, so fall back to the page source.
   const sesskey = window.M?.cfg?.sesskey || document.documentElement.innerHTML.match(/"sesskey":"([^"]+)"/)[1];
+  // The student's own courses, coded by the letters that open each short name ("MKTG-PGP27" -> MKTG).
+  async function enrolled() {
+    const r = await fetch(`/lib/ajax/service.php?sesskey=${sesskey}&info=core_course_get_enrolled_courses_by_timeline_classification`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([{ index: 0, methodname: "core_course_get_enrolled_courses_by_timeline_classification", args: { classification: "all", limit: 0, offset: 0, sort: "fullname" } }]) });
+    const d = (await r.json())[0];
+    if (d.error) throw new Error(d.exception?.message || "could not list courses");
+    const out = {};
+    for (const c of d.data.courses) { const code = ((c.shortname || c.fullname).toUpperCase().match(/[A-Z][A-Z0-9]+/) || [String(c.id)])[0]; out[out[code] ? `${code}_${c.id}` : code] = c.id; }
+    return out;
+  }
+  if (only === "list") { window.__pull = { running: false, enrolled: await enrolled() }; return; }
+  const COURSES = courses || (only === "enrolled" ? await enrolled() : CO27);
+  if (only === "enrolled") only = undefined;
   const FILES = new Set(["resource", "filewithwatermark"]), MAX = 300 * 1024 * 1024;
   const P = window.__pull = { running: true, stopped: null, courses: {} };
   // Paced by the receiver, because Chrome slows timers in background tabs to about one a minute.

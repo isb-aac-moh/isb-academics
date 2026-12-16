@@ -5,7 +5,8 @@ import { useCourses } from "../../hooks/useCourses";
 import { useResources } from "../../hooks/useResources";
 import { useCourseGradingProfiles } from "../../hooks/useCourseGradingProfiles";
 import { parseSheet } from "../../lib/sheet";
-import { GRADING_PROMPT, TEMPLATES, planGrading, planLineup, planOutlines, type ImportKind, type PlanRow, type Status } from "../../lib/importPlan";
+import { GRADING_PROMPT, TEMPLATES, normalizeSheet, planGrading, planLineup, planOutlines, planTermDates, unusedColumns, type ImportKind, type PlanRow, type Status } from "../../lib/importPlan";
+import { invalidate } from "../../lib/queryCache";
 import type { Batch } from "../../hooks/useBatches";
 import type { CourseGradingProfile } from "../../types";
 import { Button, Note, Title } from "./ui";
@@ -14,15 +15,22 @@ import { cell, head, input, panel } from "./styles";
 // Paste a sheet, see every change, then apply. Nothing is written until "Apply".
 
 const KINDS: { key: ImportKind; label: string; sub: string }[] = [
+  { key: "dates", label: "Term dates", sub: "One row per term, from ISB's short calendar (starts, ends) and long calendar (first and last bidding phase). Dates can be written as ISB writes them, e.g. 07-Sep-2026 or 18-07-2026. A column you leave out is left as it is." },
   { key: "lineup", label: "Course lineup", sub: "From ASA's lineup page: one row per course. Columns other than code, name, term and credits are optional; a column you leave out is left as it is. Concentrations and specializations: separate several with a semicolon. Core: yes or no." },
   { key: "outlines", label: "Outline links", sub: "One row per course: its code and the link to its outline PDF on SharePoint." },
   { key: "grading", label: "Grading details", sub: "One row per elective, read from its outline. Leave a cell blank when the outline doesn't say: students then see \"Not stated in the outline\". Use the AI instructions below to turn an outline PDF into a row." },
 ];
 
+// Pasted text → rows, with header variants ("Bidding closes", "Course code") renamed to the template's.
+const readSheet = (text: string) => {
+  const { headers, rows } = parseSheet(text);
+  return normalizeSheet(headers, rows);
+};
+
 const STATUS_LABEL: Record<Status, string> = { new: "New", changed: "Changes", same: "No change", error: "Can't import", missing: "Not in sheet" };
 const STATUS_COLOR: Record<Status, string> = { new: COLOR.green, changed: COLOR.navyHero, same: COLOR.ink3, error: COLOR.red, missing: COLOR.amber };
 
-export default function ImportAdmin({ batch }: { batch: Batch }) {
+export default function ImportAdmin({ batch, onBatchChange }: { batch: Batch; onBatchChange: () => Promise<void> }) {
   const [kind, setKind] = useState<ImportKind>("lineup");
   const [text, setText] = useState("");
   const [checked, setChecked] = useState(false);
@@ -34,10 +42,12 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
   const { resources, reload: reloadResources } = useResources();
   const { profiles, reload: reloadProfiles } = useCourseGradingProfiles();
   const [otherCourses, setOtherCourses] = useState<{ id: string; code: string; cohort_id: string }[]>([]);
+  const [faculty, setFaculty] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     supabase.from("courses").select("id, code, cohort_id").neq("cohort_id", batch.id)
       .then(({ data }) => setOtherCourses((data as typeof otherCourses) ?? []));
+    supabase.from("faculty").select("id, name").then(({ data }) => setFaculty((data as typeof faculty) ?? []));
   }, [batch.id]);
 
   // Last batch's grading for the same code: an admin-only cross-check, never shown to students.
@@ -49,13 +59,15 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
 
   const plan = useMemo(() => {
     if (!checked) return null;
-    const sheet = parseSheet(text);
-    if (kind === "lineup") return planLineup(sheet.headers, sheet.rows, courses);
+    const sheet = readSheet(text);
+    if (kind === "dates") return planTermDates(sheet.headers, sheet.rows, batch.terms);
+    if (kind === "lineup") return planLineup(sheet.headers, sheet.rows, courses, faculty);
     if (kind === "outlines") return planOutlines(sheet.headers, sheet.rows, courses, resources);
     return planGrading(sheet.headers, sheet.rows, courses, profiles, lastBatch);
-  }, [checked, text, kind, courses, resources, profiles, lastBatch]);
+  }, [checked, text, kind, courses, resources, profiles, lastBatch, faculty, batch.terms]);
 
-  const rows: PlanRow[] = plan?.rows ?? [];
+  const rows = (plan?.rows ?? []) as PlanRow<object>[];
+  const unused = checked ? unusedColumns(readSheet(text).headers, kind) : [];
   const count = (s: Status) => rows.filter((r) => r.status === s).length;
   const toApply = rows.filter((r) => r.status === "new" || r.status === "changed" || (r.status === "missing" && switchOff));
 
@@ -83,10 +95,24 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
     for (const r of toApply) {
       const p = r.patch as Record<string, unknown>;
       let error: { message: string } | null = null;
-      if (kind === "lineup") {
-        ({ error } = r.status === "new"
-          ? await supabase.from("courses").insert({ ...p, cohort_id: batch.id })
-          : await supabase.from("courses").update(p).eq("id", r.courseId!));
+      if (kind === "dates") {
+        ({ error } = await supabase.from("cohort_terms").upsert({ ...p, cohort_id: batch.id }, { onConflict: "cohort_id,term" }));
+      } else if (kind === "lineup") {
+        let courseId = r.courseId;
+        if (r.status === "new") {
+          const res = await supabase.from("courses").insert({ ...p, cohort_id: batch.id }).select("id").single();
+          error = res.error;
+          courseId = (res.data as { id: string } | null)?.id;
+        } else {
+          ({ error } = await supabase.from("courses").update(p).eq("id", r.courseId!));
+        }
+        // The professor changed: replace the course's faculty links with the matched profiles.
+        if (!error && courseId && r.facultyIds) {
+          ({ error } = await supabase.from("course_faculty").delete().eq("course_id", courseId));
+          if (!error && r.facultyIds.length) {
+            ({ error } = await supabase.from("course_faculty").insert(r.facultyIds.map((faculty_id, i) => ({ course_id: courseId, faculty_id, sort_order: i }))));
+          }
+        }
       } else if (kind === "outlines") {
         ({ error } = p.resourceId
           ? await supabase.from("resources").update({ url: p.url }).eq("id", p.resourceId as string)
@@ -100,7 +126,8 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
       }
       if (error) failures.push(`${r.code}: ${error.message}`);
     }
-    await Promise.all([reloadCourses(), reloadResources(), reloadProfiles()]);
+    invalidate("cohort");
+    await Promise.all([reloadCourses(), reloadResources(), reloadProfiles(), onBatchChange()]);
     setState({
       error: failures.length ? `${failures.length} didn't save. ${failures.slice(0, 5).join("; ")}` : null,
       done: `${toApply.length - failures.length} of ${toApply.length} changes saved.`,
@@ -142,6 +169,7 @@ export default function ImportAdmin({ batch }: { batch: Batch }) {
 
       {plan && plan.columnsMissing.length === 0 && (
         <div style={panel}>
+          {unused.length > 0 && <Note tone="error">Not read: {unused.join(", ")}. Rename these columns to the header row above if they should count.</Note>}
           <Title sub={`${count("new")} new, ${count("changed")} with changes, ${count("same")} unchanged, ${count("error")} can't be imported${kind === "lineup" ? `, ${count("missing")} not in the sheet` : ""}. Rows that can't be imported are skipped.`}>
             Review
           </Title>

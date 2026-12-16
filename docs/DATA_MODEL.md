@@ -104,8 +104,8 @@ One row per student, keyed on `user_id`. This is the Bidding Planner's core inpu
 | `failed_gating_courses` | text[] | IDs from `gating_core_courses`. |
 | `target_concentrations` | text[], **max 2 enforced client-side** | ISB allows "at most two" concentrations. Nothing in the DB enforces the 2-item cap — it's a `MAX_CONCENTRATIONS` constant checked in `StepGoals.tsx`. |
 | `target_specialization` | text, nullable | Single value (ISB only allows one specialization on the transcript) or `"none"`/`"undecided"`. |
-| `completed_term2_flexi` | text[] | Course codes from `TERM2_FLEXI_OPTIONS`. Min 2 (required, no credit), max 3. |
-| `completed_term3_flexi` | text[] | Course codes from `TERM3_FLEXI_OPTIONS`. Min 2 (required, no credit), max 3. |
+| `completed_term2_flexi` | text[] | Codes of the batch's Term 2 Flexi Core courses (its non-core Term 2 courses). Min 2 (required, no credit), max 3. |
+| `completed_term3_flexi` | text[] | Codes of the batch's Term 3 Flexi Core courses. Min 2 (required, no credit), max 3. |
 | `term2_converted_elective` | text, nullable | Which `completed_term2_flexi` code (if any) is the mandatory 3rd-course conversion to elective — per ISB's "Flexi Core Courses" doc, the first 2 picks never count toward credit; only this one does. Null unless exactly 3 were picked. |
 | `term3_converted_elective` | text, nullable | Same, for Term 3. |
 | `international_exchange_points_used` | integer, nullable | Self-reported — International Exchange draws from the same 4,500-point pool as regular bidding but isn't modeled as a full flow yet (see ROADMAP). |
@@ -222,8 +222,9 @@ A batch is one class year on one campus. Added in `20261216050018_cohorts.sql`, 
 | `live_bidding_terms` | Set from Admin → Overview. Drives the Planner's "Live now", the Your Term step, Bidding Pulse and the Pulse RLS policies |
 | `term_credit_limits` | Min and max elective credits per term, edited in Admin → Overview |
 | `is_active` | Whether the batch is in use |
+| `auto_live_round` | When true, `sync_live_rounds()` (pg_cron `sync-live-rounds`, 00:05 IST daily) sets `live_bidding_terms` to the terms whose bidding window includes today |
 
-`cohort_terms` has one row per batch and term: `starts_on`, `ends_on` (from ISB's short calendar), and `bidding_closes_on`, the last bidding phase in ISB's long calendar (Phase 3 post-sample drop for Terms 4-7; for Co'27, Phase 4 add for Block Weeks 1-2 and Phase 2 for Block Weeks 3-4). The Credit Tracker asks "Did you get these?" the day after it. When it is null (Terms 1-3, which have no bidding), the round counts as over when the term ends.
+`cohort_terms` has one row per batch and term: `starts_on`, `ends_on` (from ISB's short calendar), `bidding_opens_on` (Phase 1 registration in the long calendar), and `bidding_closes_on`, the last bidding phase in ISB's long calendar (Phase 3 post-sample drop for Terms 4-7; for Co'27, Phase 4 add for Block Weeks 1-2 and Phase 2 for Block Weeks 3-4). The Credit Tracker asks "Did you get these?" the day after it. When it is null (Terms 1-3, which have no bidding), the round counts as over when the term ends.
 
 `courses.cohort_id` says which batch a course row belongs to; every course existing on 2026-12-16 belongs to `pgp-2027-mohali`. Each batch has its own row per course, so `(cohort_id, code)` is unique and `code` alone is not (`20261216051610_batch_admin.sql`). Students only ever load their own batch's rows (`useCourses`). Grading profiles, outline resources, faculty links, bids, enrolments and Pulse answers all hang off a course row, so they are per batch too.
 
@@ -232,6 +233,10 @@ A batch is one class year on one campus. Added in `20261216050018_cohorts.sql`, 
 `resources.cohort_id` is set for a whole-term resource with no course, so it shows to one batch only. A course resource follows its course; Platform Directory and General resources have no batch and show to everyone.
 
 Functions: `my_cohort_id()` (security definer) returns the caller's batch if it is switched on (`is_active`); `my_cohort()` returns that batch with its terms, and is what `useCohort` calls. `create_cohort(name, class_year, campus, source, copy_courses)` is Admin's "New batch": admins only, it copies the source batch's rules, its term dates moved 52 weeks on, and optionally its active courses with professor TBD, into a new batch that starts switched off. The Pulse statistics functions count only the caller's batch, since "Term 6" names a different term in every batch.
+
+## What's due: `ops_due()` and `ops_done`
+
+`ops_due(p_today date default null)` returns the jobs due now and soon (kind, batch, term, title, detail, date, urgency), worked out from batches, their term and bidding dates, what's loaded for each term (courses, professors, outlines, grading) and the number of leads. Admins only (and the database owner, for `/ops-check`). `ops_done` holds jobs an admin marked done (`mark_ops_done()`), for the kinds the data can't show as finished. The kinds and what handles each are in [WORKFLOWS.md](WORKFLOWS.md).
 
 ## `user_roles` and `admin_change_log`
 
@@ -456,5 +461,8 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 44. `batch_admin` (2026-12-16) -- `course_codes` (Learn now references it), one course row per batch, `resources.cohort_id`, `create_cohort()`, `user_roles` with `grant_role()` and `revoke_role()`, and `admin_change_log`.
 45. `access_and_batch_choice` (2026-12-16) -- no app writes to `users`; sign-up refused for addresses outside `@isb.edu` and `allowed_outside_emails`; `pending_roles`; `users.cohort_year` and `campus` lose their defaults; `set_my_cohort()` and `set_user_cohort()`.
 46. `onboarding` (2026-12-16) -- `student_academic_profiles.onboarded_at` and `share_bid_results`; a profile row for every existing account.
+47. `pulse_edit_limit` (2026-12-16) -- a trigger adds one to `pulse_check_submissions.edit_count` on every update, so the limit of 3 edits can't be bypassed.
+48. `granted_by_set_null` (2026-12-16) -- deleting an account no longer fails when that person had granted someone a role.
+49. `ops_engine` (2026-12-16) -- `cohort_terms.bidding_opens_on` (Co'27's from the long calendar), `cohorts.auto_live_round`, `sync_live_rounds()` on pg_cron, `ops_due()`, `ops_done` and `mark_ops_done()`; `create_cohort()` also copies bidding open dates.
 
 If you're debugging something that references an older shape (e.g. `resources.category`), check this list — it was real, then removed.

@@ -6,6 +6,8 @@ There are two admin areas:
 
 - **Admin panel** at `/admin` (sidebar → Admin, at the bottom): batches, term setup, imports, courses, grading profiles, resources, notices, sidebar links, popups, the bidding round settings and the team.
 
+**Start in Admin → Guide.** It lists what's due now and soon, worked out from each batch's calendar and what's already loaded, and has step-by-step playbooks for every recurring job: a new batch, loading a term, running a round, ratings, Compass, access and backups. The Overview tab shows the top of the same list as "Coming up".
+
 Admin works on one batch at a time. The **Working on** menu at the top right picks which (for example PGP Co'27 Mohali). The Overview, Batches, Term setup, Import, Courses and Resources tabs all act on that batch. Notices, popups, sidebar links and Platform Directory or General resources are shared by every batch.
 - **Learn admin** at `/learn/admin` (inside Learn, the admin icon on the desktop): study content, questions and student progress statistics.
 
@@ -27,10 +29,11 @@ The first leads are named at the end of `supabase/migrations/20261216051610_batc
 Do this once a year, as soon as ASA publishes the new batch's short calendar.
 
 1. **Batches → New batch:** enter the class year (e.g. 2028) and campus, pick the batch to copy from, and keep "Also copy its course list" ticked. Click **Create**. The new batch starts **switched off**, so students don't see it.
-2. **Batches → Term dates:** check every row against ISB's short calendar. Dates are copied 52 weeks on, which matched Co'28's tentative calendar exactly, but ISB can change them. "Bidding closes" is the last bidding phase for that term in ISB's long calendar; leave it blank until the long calendar is out.
+2. **Term dates:** check every row against ISB's short calendar. Dates are copied 52 weeks on, which matched Co'28's tentative calendar exactly, but ISB can change them. The quickest way is **Import → Term dates**: paste a sheet (`/new-batch` in Claude Code prepares it from ISB's calendars), review, apply. "Bidding opens" and "Bidding closes" are the first and last bidding phase for that term in ISB's long calendar; leave them blank until the long calendar is out.
 3. **Batches → Points rules:** confirm against the batch's Elective Bidding FAQ.
 4. **Term setup** shows what is still missing for each term. Work through it with the Import tab.
 5. **Batches → Switch on** when the batch's students should start using the app.
+6. Optionally, **Batches → Open and close bidding rounds automatically.** Each night the live round becomes the terms whose bidding dates include that day, so nobody has to remember the switches. It needs both bidding dates for every term with bidding.
 
 A new student picks their batch the first time they sign in, from the batches that are switched on, so switch the new batch on before its students first sign in. If someone picks the wrong one, **Batches → Move a student** fixes it.
 
@@ -38,7 +41,7 @@ A new student picks their batch the first time they sign in, from the batches th
 
 Each term, ASA publishes a lineup and course outlines. The Import tab loads them without a developer.
 
-1. Pick **Course lineup**, **Outline links** or **Grading details**.
+1. Pick **Term dates**, **Course lineup**, **Outline links** or **Grading details**. `/term-load` in Claude Code prepares the last three from SharePoint.
 2. Click **Copy header row** and paste it as the first row of a Google Sheet or Excel sheet. Fill one row per course.
 3. Copy the filled cells (header included) and paste them into the box. Click **Check rows**.
 4. Read the review: **New**, **Changes** (with before and after), **No change**, **Can't import** (with the reason) and, for the lineup, **Not in sheet**. Nothing is saved yet.
@@ -170,7 +173,6 @@ These have no admin screen:
 
 - Faculty profiles and ratings (loaded from ASA's pages by migration).
 - Letting an address that isn't `@isb.edu` sign in (the check is in `src/hooks/useAuth.ts`).
-- The Flexi Core options in the Planner's Background step (`src/lib/options.ts`).
 - New Learn courses and bulk question content.
 - Launching the Notice Board.
 

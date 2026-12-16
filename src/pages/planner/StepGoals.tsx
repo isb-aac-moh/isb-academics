@@ -1,6 +1,6 @@
 import { COLOR, FONT } from "../../lib/theme";
 import { MAX_CONCENTRATIONS } from "../../lib/options";
-import type { StudentAcademicProfile, ConcentrationArea, IndustrySpecialization } from "../../types";
+import type { StudentAcademicProfile, ConcentrationArea, IndustrySpecialization, GatingCoreCourse } from "../../types";
 
 const CONCENTRATIONS: ConcentrationArea[] = [
   "Entrepreneurship", "Finance", "Marketing", "Operations Management",
@@ -11,11 +11,13 @@ const SPECIALIZATIONS: IndustrySpecialization[] = ["Healthcare", "Manufacturing"
 interface Props {
   profile: StudentAcademicProfile;
   save: (updates: Partial<StudentAcademicProfile>) => void;
+  gatingCourses?: GatingCoreCourse[]; // an F in one of these closes a concentration for good
 }
 
-export default function StepGoals({ profile, save }: Props) {
+export default function StepGoals({ profile, save, gatingCourses = [] }: Props) {
   const concentrations = profile.target_concentrations;
   const atMax = concentrations.length >= MAX_CONCENTRATIONS;
+  const closedBy = new Map(gatingCourses.filter((g) => profile.failed_gating_courses.includes(g.id)).map((g) => [g.blocks_concentration, g.name]));
 
   function toggleConcentration(area: ConcentrationArea) {
     if (concentrations.includes(area)) {
@@ -43,15 +45,21 @@ export default function StepGoals({ profile, save }: Props) {
           </button>
           {CONCENTRATIONS.map((c) => {
             const active = concentrations.includes(c);
-            const disabled = !active && atMax;
+            const closed = closedBy.get(c);
+            const disabled = (!active && atMax) || (!active && !!closed);
             return (
               <button key={c} onClick={() => toggleConcentration(c)} disabled={disabled} style={{ ...pillStyle(active), opacity: disabled ? 0.4 : 1 }}>
-                {c}
+                {c}{closed ? ` (closed: F in ${closed})` : ""}
               </button>
             );
           })}
         </div>
         {atMax && <p style={{ fontSize: 12, color: COLOR.ink3, fontFamily: FONT.sans, marginTop: 8 }}>You've picked 2 — that's the max. Remove one to swap.</p>}
+        {concentrations.some((c) => closedBy.has(c)) && (
+          <p style={{ fontSize: 12, color: COLOR.red, fontFamily: FONT.sans, marginTop: 8 }}>
+            {concentrations.filter((c) => closedBy.has(c)).join(" and ")} can no longer count for you because of a failed core course. Remove it to pick another.
+          </p>
+        )}
       </div>
 
       <div>

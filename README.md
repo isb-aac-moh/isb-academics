@@ -21,7 +21,7 @@ The academic home for ISB PGP students (Co'27, Mohali). It started in July 2026 
 | **Term 4 Dossier / Bidding Q&A** | `/term4`, `/term4-bidding-qa` | Standalone pages from the Term 4 round, kept for reference. Linked from Course Resources. | Everyone |
 | **Compass** | `/compass` | Ask a question in your own words and get short, checked cards on what ISB taught about it, from every loaded course, each linked to the class in Moodle. 22 courses so far. A Claude connector puts the same cards inside Claude. | Admins only (preview) |
 | **Notice Board** | `/notices` | Pinned, tagged announcements from AAC. Built, not yet launched. | Admins only (preview) |
-| **Admin** | `/admin/:tab`, `/learn/admin` | Run each batch: its dates and points rules, term setup checks, spreadsheet imports of lineups, outlines and grading, courses, resources, notices, sidebar links, popups, the live bidding round and credit limits, and who has admin access. Learn has its own admin for questions and study content. | Admins only |
+| **Admin** | `/admin/:tab`, `/learn/admin` | Run each batch from a guide of what's due: its dates and points rules (with automatic bidding rounds), term setup checks, spreadsheet imports of term dates, lineups, outlines and grading, courses, resources, notices, sidebar links, popups, the live bidding round and credit limits, and who has admin access. Learn has its own admin for questions and study content. | Admins only |
 
 Detail on each tool: [docs/PRODUCT.md](docs/PRODUCT.md). Learn in depth: [docs/LEARN.md](docs/LEARN.md).
 
@@ -60,7 +60,7 @@ npm run lint      # eslint
 
 `npm test` runs checks on the credit, points and GPA maths (`src/lib/creditProgress.test.ts`). CI (GitHub Actions) runs lint, those checks and the build on every pull request. Everything else is verified by hand: direct database queries and checking the change in a browser. Commit messages record what was checked.
 
-Local development talks to the **production** database. There is no staging project, so anything you save locally is real data.
+By default, local development talks to the **production** database, so anything you save is real data. To work on a private copy instead (Docker needed), run `scripts/test-db.sh setup`; see [docs/HANDOVER.md](docs/HANDOVER.md#changing-the-code-safely).
 
 ## Tech stack, in one breath
 
@@ -80,6 +80,9 @@ Full picture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Understand how it is built: hosting, auth, routing, data flow, deploys | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Look up a table, column, security policy or database function | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
 | Run the admin panel as a non-technical AAC member | [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) |
+| Own the app after a batch graduates: accounts, safe changes, backups, the yearly calendar | [docs/HANDOVER.md](docs/HANDOVER.md) |
+| Run the recurring jobs (new batch, loading a term, ratings, Compass, backups) and see when each is due | [docs/WORKFLOWS.md](docs/WORKFLOWS.md), and Admin → Guide in the app |
+| Work in the code with Claude Code: commands, skills, rules | [CLAUDE.md](CLAUDE.md) |
 | Know what's been built, what's next, known bugs and data gaps | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 `context-docs/` holds ISB's own source documents (Block Week bidding FAQ, the ASA bidding presentation, Programme Structure 2026-27) that the bidding rules in the app are based on.
