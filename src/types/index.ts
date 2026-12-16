@@ -167,7 +167,6 @@ export interface StudentAcademicProfile {
   // course maps to 2+ of this student's target_concentrations.
   cross_listed_concentration_choices: Record<string, ConcentrationArea>;
   onboarded_at?: string | null; // first-sign-in setup finished; null for a new account
-  share_bid_results?: boolean | null; // may future batches see this student's paid points in a range; null = not asked yet
 }
 
 // Grouped into 4 tabs per course in the UI — see RESOURCE_TABS in lib/options.ts.

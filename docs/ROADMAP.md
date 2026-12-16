@@ -1,12 +1,12 @@
 # Roadmap: the plan, what's built, what's next, what's broken
 
-Written to be read honestly. If something below looks half-finished, it is, and it's listed so the next person doesn't have to rediscover it. The plan and history are current as of 2026-11-16; the bug list below dates from 2026-09-15 and hasn't been re-checked since.
+Written to be read honestly. If something below looks half-finished, it is, and it's listed so the next person doesn't have to rediscover it. Current as of 2026-12-16. The bug list dates from a review on 2026-09-15; items fixed since are struck through.
 
 ## The plan
 
 **Mission:** learn it once, use it for life ([VISION.md](VISION.md)).
 
-**Goal:** one place where an ISB PGP student handles the academic side of the year: planning electives and bids, tracking where they stand, choosing between courses with real information, finding material, learning at their own pace, and finding what ISB taught on a problem long after the course ends. Run by AAC, built for Co'27, and structured so later batches can reuse it.
+**Goal:** one place where an ISB PGP student handles the academic side of the year: planning electives and bids, tracking where they stand, choosing between courses with real information, finding material, learning at their own pace, and finding what ISB taught on a problem long after the course ends. Run by AAC, built first for Co'27, and since December 2026 run batch by batch, so each new batch gets its own courses, dates and rules without a developer.
 
 It grew out of one recurring AAC complaint, that students were guessing at electives and concentrations, and then took on the next things students asked for. AAC's original "one-stop platform" idea (course material, professor profiles, a noticeboard, per-course AI help) is the longer arc; the Notion-based resource repo AAC already runs is meant to be absorbed gradually, not replaced overnight.
 
@@ -27,6 +27,10 @@ It grew out of one recurring AAC complaint, that students were guessing at elect
 | 2026-11-05 | Compass MVP | Ask page with 347 checked cards for 6 courses, admins only. No AI at question time. Claude connector pilot for admins. Plan and status in [COMPASS_HANDOFF.md](COMPASS_HANDOFF.md). |
 | 2026-11-06 to 11-07 | Compass grows | 22 courses and 1,163 cards from Moodle, course-name search, 94 acronym aliases, connector rewordings. |
 | 2026-11-15 | Telling the story | A 2-minute recruiter film and a 41-second LinkedIn cut. The positioning, voice and adoption numbers behind them became [VISION.md](VISION.md). |
+| 2026-12-16 | Many batches (PR #83) | Batches (`cohorts`) with their own term and bidding dates, points rules, live round and credit limits; one course row per batch; Admin tabs for Batches, Term setup, Import and Team; roles with leads; a change log. Closed a hole that let anyone make themselves admin, and refused sign-ups outside `@isb.edu` in the database. |
+| 2026-12-16 | Onboarding (PR #84) | First sign-in asks for batch, background and goals. |
+| 2026-12-16 | Handover and workflows (PR #85) | Fixes students could hit (core courses as electives, minimum bid, closed concentrations, Pulse edit limit), professors linked to faculty profiles on import, Flexi Core per batch. The `ops_due()` planner, Admin → Guide, automatic bidding rounds, Import → Term dates, Claude workflow skills, a weekly scheduled check, test copy and backup scripts, a keep-awake check, and the handover and workflow docs. |
+| 2026-12-16 | Removed | The onboarding question asking students to share what they paid with future batches, by Eshan's decision (see below). |
 
 The full list of what each tool does today is in [PRODUCT.md](PRODUCT.md).
 
@@ -36,11 +40,10 @@ Candidates, not a committed order. Eshan sets priorities; this is the list to ch
 
 **Keeping the current year running**
 
-- **Term Dossiers for Term 6, Term 7 and the remaining Block Weeks.** The page already handles any term; each needs grading profiles extracted from outlines, faculty checks and a Platform Directory link.
-- **Fix the bugs below that students can hit**, starting with the Credit Tracker's reconciliation timing and core courses counting as electives.
+- **Load Block Weeks 3 and 4 and Term 7.** Their bidding opens on 26 Dec 2026 and 10 Jan 2027, and most outlines and all grading are missing. `/term-load`, then Admin → Import. Admin → Guide tracks it.
 - **Launch the Notice Board** when AAC is ready to post ([how](ADMIN_GUIDE.md#notice-board-is-still-in-preview)).
-- **More Learn courses** for later core terms, through the content pipeline.
-- **Refresh faculty ratings** after each term; nothing does this automatically.
+- **More Learn courses** for later core terms, through the content pipeline (`/learn-content`).
+- **Ratings and Compass after each term:** the Guide brings them up; `/faculty-refresh` and `/compass-moodle` do them.
 
 **Compass**
 
@@ -53,20 +56,18 @@ The recruiter and LinkedIn films show these as done. They aren't yet, and they'r
 - **Compass for every student:** Compass-only access (the admin flag opens too much), the takedown tool, and ISB IT's hosting decision.
 - **Connections across courses (Compass Phase D):** checked links between ideas in different courses, so a student sees what to learn first and where it leads.
 - **The Claude connector beyond admins,** once ASA confirms in writing.
-- **Access after graduation.** Sign-in only accepts `@isb.edu`, so "use it for life" needs an alumni route.
+- **Access after graduation.** Sign-in accepts `@isb.edu` and a short list of exact addresses (`allowed_outside_emails`). ISB alumni addresses are `@pgp.isb.edu`, but an alumni address is a new account with none of the student's history, so "use it for life" needs a way to link the two.
 - **Student feedback in the Dossier.** The film says it's there; it was removed after ASA's feedback. Agree it with ASA or drop the line from future cuts.
 - **One name for the tutor.** The films say LearnKit, the app says Learn.
 
 **Making it reusable for the next batch**
 
-- **Cohort awareness, the rest of it.** Since 2026-12-16, batches have their own dates, rules, course rows and Flexi Core options, and Admin can create a batch, check each term, import lineups (with faculty links), outlines and grading, and grant access. New students pick their batch at first sign-in. Still to do: moving the database to an AAC-owned Supabase organisation ([HANDOVER.md](HANDOVER.md#moving-the-database-to-an-aac-account)).
-- **Handover:** the runbook, test copy, backup script and keep-awake check exist ([HANDOVER.md](HANDOVER.md)). Still open: name the owner and fallback, move the Supabase project, and work through the handover checklist by 28 Feb 2027.
+- **Handover, by 28 Feb 2027:** name the owner and a fallback, move the Supabase project to an AAC-owned organisation, take and restore a test backup, and work through the checklist in [HANDOVER.md](HANDOVER.md). Everything else for the next batch is built (batches, imports, roles, onboarding, the Guide and workflows).
 
 **Onboarding: what to ask, and when**
 
-First sign-in asks only what the app uses today: batch, background, goals, and consent to share paid points in ranges ([PRODUCT.md](PRODUCT.md#signing-in)). Add a question only when the feature that reads it ships, and ask it where that feature lives, not by making first sign-in longer:
+First sign-in asks only what the app uses today: batch, background and goals ([PRODUCT.md](PRODUCT.md#signing-in)). Add a question only when the feature that reads it ships, and ask it where that feature lives, not by making first sign-in longer:
 
-- **Show last batch's paid-point ranges:** uses `share_bid_results`, already collected. Co'27 needs to answer before graduating in March 2027.
 - **Alumni access:** a student's `@pgp.isb.edu` alumni address, asked near graduation, so access continues after ISB.
 - **Exchange and ELP:** interest and preferences, asked in those tools once ISB's process documents are in.
 - **Compass role kits:** target roles, asked in Compass when role kits ship.
@@ -81,13 +82,14 @@ Not asked, because nothing would use it: phone or WhatsApp numbers, section, hom
 - **Semantic or AI search** over resources ("find me last year's FSAN mid-term").
 - **Custom GPT per course.** "Custom GPT" is already a resource type, so linking one is an admin task, not a schema change.
 - **Student contributions** (submit PYQPs or notes, admin approves), like AAC's Notion repo. Needs a moderation queue.
-- **Historical bidding data** (see below).
 
 ## Decisions worth knowing about
 
 **No recommendation or risk layer.** A "risk tier per elective based on historical bid demand" was seriously considered early on and cut: this cohort had no bidding history yet, and self-reported data was judged likely to be biased (only big winners and losers bother reporting).
 
 **Bidding Pulse shipped anyway, knowingly.** Pulse carries the same self-report risk, and worse: in a sealed-bid auction a student has a reason to under-report interest in a course they want, to discourage other bidders. An `/office-hours` design session walked through this. The decision was to accept it in exchange for a better signal than hearsay, on the condition that statistics stay hidden below 5 respondents and nobody can read anyone else's raw estimate. The rules have since loosened from "immutable" to "3 edits and removable", because preferences genuinely shift during a live round. Whether Pulse numbers track real clearing prices hasn't been checked against a real round yet.
+
+**No past batches' bids, ever.** Showing a later batch what an earlier one bid or paid (ranges, histograms, ISB's historical bidding data) was considered twice and rejected on 2026-12-16: demand differs every year, so old prices mislead, and publishing them works against closed bidding. A consent question for it shipped in onboarding for one day and was removed, with its column. Bidding Pulse, within one live round of one batch, is the only bidding signal the app shows.
 
 **No embedding of resource links.** SharePoint, Google Drive and Notion block being shown in frames, and there's no reliable way to detect that before showing a student a blank box. Links open in a new tab.
 
@@ -163,10 +165,6 @@ Found in a code review for this documentation update on 2026-09-15. None have be
 - **Faculty ratings before AY 2025-26 rarely state a campus**, so many rows show "campus not stated".
 - **Course outline links point at ISB SharePoint.** Whether every student account can open them hasn't been checked cohort-wide.
 
-## Historical bidding data: the bigger unlock
-
-ISB holds roughly 25 years of bidding and enrolment data. Access needs a formal pitch to the administration. It was scoped out of v1 as valuable but not needed, since a rules-based tool works without it. If it becomes available, it would allow two things: a real, evidence-based view of how competitive each course is (in place of the cut risk layer), and a check of whether Bidding Pulse estimates track actual clearing prices.
-
 ## If you're picking this up cold
 
-Read [PRODUCT.md](PRODUCT.md), then [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_MODEL.md](DATA_MODEL.md). Then skim the git log: commit messages on this repo carry the reasoning behind fixes, scope cuts and UX calls.
+Read the README's "How it fits together" for the whole picture, then [PRODUCT.md](PRODUCT.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [DATA_MODEL.md](DATA_MODEL.md). [CLAUDE.md](../CLAUDE.md) has the commands and rules. Then skim the git log: commit messages on this repo carry the reasoning behind fixes, scope cuts and UX calls.

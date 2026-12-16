@@ -157,7 +157,7 @@ Agents must report counts only and never print course text. Keep the Moodle file
 
 ### Access
 
-**Give someone access today:** set `is_admin = true` on their row in `public.users`. This also opens every other admin feature.
+**Give someone access today:** a lead grants them admin access in Admin → Team. This also opens every other admin feature.
 
 **Open it to all students later:** widen the read policy in a new migration to `to authenticated using (bucket_id = 'compass')`, move the `/compass/*` route out of the `RequireAdmin` group in `src/App.tsx`, change the sidebar item in `src/components/Sidebar.tsx`, and remove the reviewer page.
 

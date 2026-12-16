@@ -50,10 +50,6 @@ export default function StepBackground({ profile, save, gatingCourses, courses }
           A little about you first — this shapes how we read your credit progress later, nothing more.
         </p>
         <BackgroundFields profile={profile} save={save} />
-        <label className="flex items-start gap-2" style={{ marginTop: 16, fontSize: 13, fontFamily: FONT.sans, color: COLOR.ink2, maxWidth: 640 }}>
-          <input type="checkbox" checked={profile.share_bid_results === true} onChange={(e) => save({ share_bid_results: e.target.checked })} style={{ marginTop: 3 }} />
-          <span>Let future batches see what I paid for courses as part of a range (only shown when 5 or more people shared; never my name).</span>
-        </label>
       </div>
 
       <div>

@@ -37,7 +37,9 @@ Two things run on timers because they must:
 
 ## Running `/ops-check` on a schedule
 
-The weekly check needs Claude Code with the Microsoft 365 connector and the Supabase CLI on the owner's computer, so it's scheduled there, not in the cloud. In the Claude desktop app, ask Claude to create a weekly scheduled task: "Every Monday at 9am, open the isb-academics repository and run /ops-check." Reports land in `~/ISB-Academics-ops/reports/`.
+The weekly check needs Claude Code with the Microsoft 365 connector and the Supabase CLI on the owner's computer, so it's scheduled there, not in the cloud. Since 16 Dec 2026 Eshan's computer runs it as the Claude desktop app's scheduled task `isb-academics-ops-check`, Mondays at 9am, while the app is open (a missed run happens on the next launch). It reads the latest `/ops-check` instructions from `main`, prepares sheets, and writes a report to `~/ISB-Academics-ops/reports/`; it never writes to production. Parts that need Chrome signed in to SharePoint or Moodle are skipped and named in the report.
+
+A new owner sets it up on their own computer by asking Claude in the desktop app: "Every Monday at 9am, run /ops-check in the isb-academics repository." Then pause or delete the old owner's task.
 
 Environment: `ISB_OPS_DIR` (prepared files and reports, default `~/ISB-Academics-ops`), `ISB_BACKUP_DIR` (backups, an AAC-controlled folder), `ISB_TESTDB_DIR` (the local test copy, default in the system temp folder).
 

@@ -4,7 +4,7 @@ What each tool does, from a student's point of view, and the rules behind it. Fo
 
 ## Who it's for
 
-PGP students at ISB Mohali, Co'27, during their programme year (July 2026 to mid 2027). Anyone with an `@isb.edu` Microsoft account can sign in. AAC members with the admin flag also run the content and settings.
+PGP students at ISB during their programme year, one batch at a time. It was built for Co'27 at Mohali (July 2026 to March 2027) and is set up so each later batch gets its own courses, dates and rules. Anyone with an `@isb.edu` Microsoft account can sign in. AAC members with admin access run the content and settings for their batch.
 
 The app is shaped around the programme's calendar:
 
@@ -19,7 +19,7 @@ These were explicit decisions, and they show up in several tools.
 1. **Never recommend what to bid or which course to take.** The app shows where a student stands against goals they set themselves. "Matches your role" style tags are informational and never used to rank courses. The Dossier's "Build the term" describes a mix of courses without scoring it.
 2. **Nothing is submitted anywhere.** The bid plan is a personal notebook. It is not connected to Registro.
 3. **Never average things that shouldn't be averaged.** Faculty ratings always show one real, labelled offering (course, campus, year), never a blended score. Ratings on the old 7-point scale and new 5-point scale are never mixed.
-4. **Cohort data is only shown in aggregate, and only above a threshold.** Bidding Pulse hides every statistic until 5 students have answered, and no one, including admins, can read another student's raw estimate.
+4. **Cohort data is only shown in aggregate, and only above a threshold.** Bidding Pulse hides every statistic until 5 students have answered, and no one, including admins, can read another student's raw estimate. Nothing is carried from one batch to the next: a batch never sees what an earlier batch bid or paid.
 5. **"Not stated" is not a guess.** If a course outline doesn't say whether attendance is mandatory, the app says "Not stated in the outline" rather than assuming ISB's default.
 6. **Soft-disable, don't delete.** Courses are hidden with a switch, never deleted, because ISB has brought dropped courses back before.
 7. **Colour is never the only signal.** Tags, warnings and statuses always carry text.
@@ -158,14 +158,14 @@ Admins can show a one-off dialog on any page, for example to point students at L
 ## Signing in
 
 - **Sign in with Microsoft SSO** (the normal path) or **email me a magic link**. Only `@isb.edu` addresses, plus the exact addresses in the `allowed_outside_emails` table, can create an account; the database refuses anything else.
-- **First sign-in (onboarding):** a new account answers four short steps before the app opens. Each asks only for something the app uses today:
+- **First sign-in (onboarding):** a new account answers three short steps before the app opens. Each asks only for something the app uses today:
     1. **Batch** (required): every page reads its courses, dates and rules. Only batches AAC has switched on are offered; after this only an admin can move someone (Admin → Batches → Move a student).
     2. **Background** (skippable): undergrad field, work-ex domain and role, for the Planner's relevance tags.
     3. **Goals** (skippable): concentrations and specialization, for the Planner and Credit Tracker.
-    4. **Sharing** (yes or no): may future batches see what this student paid, as part of a range (5 or more people, never names). Nothing shows these ranges yet; the answer is collected now because a batch can't be asked after it graduates.
-- Students who had an account before 16 Dec 2026 see only the sharing question, once. Anyone can change it later in the Planner's Background step.
-- The login is shared with `isb-explorer`, the campus-life app. Signing in to one signs you in to the other in the same browser.
-- A student who has signed in but has no account row yet sees "Account not set up yet" and is asked to sign in to isb-explorer first or contact AAC.
+- Students who had an account before 16 Dec 2026 skip all of this. Background and goals can be changed any time in the Planner.
+- The app never asks for anything to show later batches, such as what a student bid or paid. Every year's demand is different, and publishing past prices would work against closed bidding ([ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about)).
+- If the account record is ever missing, the sign-in page says so and asks the student to contact AAC.
+- **Recruiter demo:** "Login to see demo" on the sign-in page opens the app with a fictional student and fake data. Nothing in it touches real accounts.
 
 ## Installing on a phone
 
@@ -173,7 +173,7 @@ The app is a Progressive Web App. On iOS (Safari, Share, Add to Home Screen) or 
 
 ## Who can do what
 
-| | Student (`@isb.edu`) | Admin (`users.is_admin = true`) |
+| | Student | Admin (granted in Admin → Team) |
 |---|---|---|
 | Learn, Credit Tracker, Bidding Planner, Bidding Pulse, Term Dossiers, Course Resources | Yes | Yes |
 | Notice Board | Greyed out | Yes, marked PREVIEW |

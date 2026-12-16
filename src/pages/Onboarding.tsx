@@ -6,14 +6,12 @@ import { useAcademicProfile } from "../hooks/useAcademicProfile";
 import { BackgroundFields } from "./planner/StepBackground";
 import StepGoals from "./planner/StepGoals";
 import type { Step } from "../lib/onboarding";
-import type { StudentAcademicProfile, User } from "../types";
+import type { User } from "../types";
 
-// First sign-in, and the few questions every student answers once. Only what the app uses:
+// First sign-in: only what the app uses.
 // - batch: every page reads its courses, dates and rules (required)
 // - background and goals: the Planner's relevance tags and concentration progress (skippable,
 //   editable later in the Planner)
-// - sharing: consent for future batches to see paid-point ranges; asked of existing students
-//   too, because a batch can't be asked after it graduates
 
 export default function Onboarding({ user, steps, onSignOut }: { user: User; steps: Step[]; onSignOut: () => void }) {
   const [index, setIndex] = useState(0);
@@ -21,15 +19,15 @@ export default function Onboarding({ user, steps, onSignOut }: { user: User; ste
   const posthog = usePostHog();
   const step = steps[index];
 
-  async function finish(updates: Partial<StudentAcademicProfile>) {
-    await save({ ...(steps.includes("background") && { onboarded_at: new Date().toISOString() }), ...updates });
-    posthog?.capture("onboarding_completed", { steps, shared: updates.share_bid_results });
+  async function finish() {
+    if (steps.includes("background")) await save({ onboarded_at: new Date().toISOString() });
+    posthog?.capture("onboarding_completed", { steps });
     window.location.reload(); // back to the page they opened; pages read the batch and profile on load
   }
 
   function next() {
     if (index < steps.length - 1) setIndex(index + 1);
-    else void finish({});
+    else void finish();
   }
 
   return (
@@ -51,7 +49,6 @@ export default function Onboarding({ user, steps, onSignOut }: { user: User; ste
             <StepGoals profile={profile} save={save} />
           </Frame>
         )}
-        {step === "sharing" && <SharingStep onAnswer={(share) => finish({ share_bid_results: share })} />}
         <button onClick={onSignOut} style={{ marginTop: 18, fontFamily: FONT.sans, fontSize: 12.5, color: COLOR.ink3, background: "none", border: "none", textDecoration: "underline", cursor: "pointer" }}>
           Sign out
         </button>
@@ -130,30 +127,6 @@ function BatchStep({ onDone }: { onDone: () => void }) {
         </fieldset>
       )}
       {state.error && <p role="alert" style={{ fontFamily: FONT.sans, fontSize: 12.5, color: COLOR.red, marginTop: 10 }}>{state.error}</p>}
-    </div>
-  );
-}
-
-function SharingStep({ onAnswer }: { onAnswer: (share: boolean) => void }) {
-  const [busy, setBusy] = useState(false);
-  const answer = (share: boolean) => { setBusy(true); onAnswer(share); };
-  return (
-    <div>
-      <h1 style={{ fontFamily: FONT.serif, fontSize: 24, fontWeight: 500, color: COLOR.ink }}>Help the next batch bid</h1>
-      <p style={{ fontFamily: FONT.sans, fontSize: 13.5, color: COLOR.ink2, marginTop: 8 }}>
-        The hardest part of a first bidding round is not knowing what courses go for. When you log what you actually paid in the Credit Tracker, may future batches see it as part of a range?
-      </p>
-      <ul style={{ fontFamily: FONT.sans, fontSize: 13, color: COLOR.ink2, margin: "14px 0 0 18px", listStyle: "disc" }}>
-        <li>Only ranges, shown only when 5 or more people shared for that course.</li>
-        <li>Never your name, and nobody, AAC included, sees your own numbers.</li>
-        <li>You can change your answer any time in the Bidding Planner's first step.</li>
-      </ul>
-      <div className="flex flex-wrap gap-3" style={{ marginTop: 22 }}>
-        <PrimaryButton onClick={() => answer(true)} disabled={busy}>Yes, share in ranges</PrimaryButton>
-        <button onClick={() => answer(false)} disabled={busy} style={{ padding: "11px 20px", borderRadius: 9, border: `1px solid ${COLOR.border}`, background: "#fff", color: COLOR.ink, fontFamily: FONT.sans, fontSize: 14, fontWeight: 700, cursor: busy ? "not-allowed" : "pointer" }}>
-          No, keep it private
-        </button>
-      </div>
     </div>
   );
 }

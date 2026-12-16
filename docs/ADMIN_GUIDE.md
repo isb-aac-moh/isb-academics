@@ -190,3 +190,5 @@ Opening it to everyone is a small code change:
 ## What the app will never do
 
 **It never recommends what to bid, and it never submits anything to Registro.** Every number and course shown is for information. A student's bid plan is a personal notebook, not connected to ISB's bidding system. If someone asks for "just tell me what to pick", that's a deliberate product boundary, not a missing feature.
+
+**It never shows one batch what another batch bid or paid.** Demand changes every year, so last year's prices mislead, and publishing them works against closed bidding. Bidding Pulse is the only bidding signal, and it covers one live round of one batch.
