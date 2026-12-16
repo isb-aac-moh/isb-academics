@@ -1,12 +1,12 @@
 # ISB Academics
 
-The academic home for ISB PGP students (Co'27, Mohali). It started in July 2026 as a bidding planner. It now covers the whole academic year: tracking credits and grades, planning and sanity-checking elective bids, comparing courses before a bidding round, finding course material, revising for end-terms, and (in preview) asking Compass what ISB taught on a real problem.
+The academic home for ISB PGP students, run by the Academic Affairs Council (AAC) one batch at a time. It started in July 2026 as a bidding planner for Co'27 at Mohali. It now covers the whole academic year: tracking credits and grades, planning and sanity-checking elective bids, comparing courses before a bidding round, finding course material, revising for end-terms, and (in preview) asking Compass what ISB taught on a real problem.
 
 **Mission:** learn it once, use it for life. See [docs/VISION.md](docs/VISION.md).
 
 **Live:** https://isb-academics.vercel.app
 **Repo:** https://github.com/isb-aac-moh/isb-academics (moved from `jain-eshan/isb-academics`; the old URL redirects)
-**Owner:** Academic Affairs Council (AAC), Co'27. Built by Eshan Jain with Claude Code, with the Term 4 Dossier and Term 4 Bidding Q&A pages contributed by Vidhi Agarwal.
+**Owner:** AAC. Built by Eshan Jain (Co'27) with Claude Code, with the Term 4 Dossier and Term 4 Bidding Q&A pages contributed by Vidhi Agarwal. Who owns what after Co'27 graduates: [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## The tools
 
@@ -24,6 +24,16 @@ The academic home for ISB PGP students (Co'27, Mohali). It started in July 2026 
 | **Admin** | `/admin/:tab`, `/learn/admin` | Run each batch from a guide of what's due: its dates and points rules (with automatic bidding rounds), term setup checks, spreadsheet imports of term dates, lineups, outlines and grading, courses, resources, notices, sidebar links, popups, the live bidding round and credit limits, and who has admin access. Learn has its own admin for questions and study content. | Admins only |
 
 Detail on each tool: [docs/PRODUCT.md](docs/PRODUCT.md). Learn in depth: [docs/LEARN.md](docs/LEARN.md).
+
+## How it fits together, end to end
+
+**A student's year.** First sign-in asks for their batch, background and goals. Through the core terms they use Learn, Course Resources and the Credit Tracker. Before each bidding round they compare electives in the Term Dossier, plan in the Bidding Planner, and see the batch's anonymous estimates in Bidding Pulse; they bid in Registro themselves. When a term ends, the Credit Tracker asks what they actually got and records grades. Compass, once it opens to everyone, finds what was taught long after the course ends.
+
+**AAC's year.** Admin → Guide lists what's due, worked out from each batch's calendar and what's loaded: set up the next batch (by February), add its dates from ISB's calendars, load each term's lineup, outlines and grading before bidding opens, open and close rounds (or let them switch automatically), refresh faculty ratings and add Moodle material to Compass after each term, and keep a second lead. Each job has a playbook in the Guide and a Claude Code command (`/term-load`, `/new-batch` and so on) that prepares the data. A person reviews and applies it in Admin → Import. The full list is in [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
+
+**The system.** A React app on Vercel talks straight to one Supabase project (database, sign-in, file storage); database rules decide what each person can read or write. Code goes GitHub → checks → `main` → live in about a minute. Database changes are migration files applied with the Supabase CLI, always before the code that needs them. A few jobs run unattended: a nightly database job for automatic rounds, a daily GitHub check that keeps the free database from pausing, and a weekly ops check on the owner's computer that prepares but never publishes. Detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+**What it will never do:** recommend what to bid, submit anything to Registro, show one student's answers to another, or show a later batch what an earlier one bid.
 
 ## Why it exists
 
@@ -47,18 +57,19 @@ Fill in `.env.local`. Ask Eshan for the values, or copy them from the Vercel pro
 
 | Variable | What it is |
 |---|---|
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | The Supabase project. It is shared with `isb-explorer`, so the values are identical to that app's. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | The Supabase project (public values; database rules protect the data). |
 | `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN` | Product analytics. Required: the dev server throws an error at startup if it is missing. Any placeholder string works locally if you don't need events. |
 | `VITE_PUBLIC_POSTHOG_HOST` | Optional. Defaults to `https://us.i.posthog.com`. |
 
 Other commands:
 
 ```bash
+npm test          # vitest: credit, points and GPA maths, imports, spreadsheets, onboarding
+npm run lint      # eslint; must be 0 errors
 npm run build     # typecheck (tsc -b) and production build
-npm run lint      # eslint
 ```
 
-`npm test` runs checks on the credit, points and GPA maths (`src/lib/creditProgress.test.ts`). CI (GitHub Actions) runs lint, those checks and the build on every pull request. Everything else is verified by hand: direct database queries and checking the change in a browser. Commit messages record what was checked.
+CI (GitHub Actions) runs lint, tests and the build on every pull request. Everything else is checked by hand on the test copy and in a browser, and commit messages record what was checked. The full list of developer commands and rules is in [CLAUDE.md](CLAUDE.md).
 
 By default, local development talks to the **production** database, so anything you save is real data. To work on a private copy instead (Docker needed), run `scripts/test-db.sh setup`; see [docs/HANDOVER.md](docs/HANDOVER.md#changing-the-code-safely).
 

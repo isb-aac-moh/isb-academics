@@ -36,7 +36,7 @@ By default `npm run dev` uses the **production** database. Run `scripts/test-db.
 - **New `security definer` functions:** revoke execute from `public` **and** `anon`.
 - **Batches:** every course, term date and rule belongs to a batch (`cohorts`). Anything that filters by term must also filter by batch. Students only see their own batch (`useCourses`, `my_cohort()`).
 - **Access:** admin rights come only from `user_roles` (leads grant them in Admin → Team); the app has no write rights on `users`. Sign-in is `@isb.edu` plus `allowed_outside_emails`, enforced in `handle_new_user()`.
-- **Product rules:** never recommend what to bid; never submit anything to Registro; aggregates only above 5 respondents; "Not stated in the outline" over a guess; soft-disable courses, never delete them.
+- **Product rules:** never recommend what to bid; never submit anything to Registro; never show a batch what an earlier batch bid or paid; aggregates only above 5 respondents; "Not stated in the outline" over a guess; soft-disable courses, never delete them.
 - **Git:** commit as `isb-aac-moh` (Vercel Hobby skips other authors); branch off fresh `main`; never force-push `main`.
 - **Data:** student data, Moodle files, Compass build files and backups stay out of git and out of logs. Never ask for or print a Moodle cookie or token.
 - **Docs:** a change updates the docs it touches (PRODUCT, DATA_MODEL and its migration list, ADMIN_GUIDE, ROADMAP, WORKFLOWS).

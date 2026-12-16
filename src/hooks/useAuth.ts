@@ -50,9 +50,9 @@ export async function sendMagicLink(email: string): Promise<string | null> {
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  // True when a valid @isb.edu SSO session exists but the `users` table (owned
-  // by isb-explorer) has no matching row yet — distinct from "not signed in",
-  // so the UI can explain it instead of silently bouncing back to the login form.
+  // True when a valid session exists but `users` has no matching row (handle_new_user creates it at
+  // sign-up, so this means something went wrong) — distinct from "not signed in", so the UI can
+  // explain it instead of silently bouncing back to the login form.
   const [notProvisioned, setNotProvisioned] = useState(false);
   // Which uid the loaded profile belongs to. onAuthStateChange also fires for TOKEN_REFRESHED
   // (roughly hourly, and on every tab refocus), which carries the same user and does not need the
@@ -92,7 +92,7 @@ export function useAuth() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Same gate as isb-explorer — reuses the same `users` table and SSO tenant
+  // Mirrors the database's sign-up rule (handle_new_user)
   async function gateAndLoadProfile(email: string | undefined, uid: string) {
     if (!email || !isAllowedEmail(email)) {
       console.warn("[auth] non-ISB email signed in, signing out:", email);

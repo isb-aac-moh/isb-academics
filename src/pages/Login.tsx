@@ -79,7 +79,7 @@ export default function Login({ notProvisioned, onSignOut }: Props) {
                 We signed you in, but there's no ISB Academics profile for this account yet
               </h2>
               <p style={{ fontFamily: FONT.sans, fontSize: 13, color: COLOR.ink2, textAlign: "center", marginTop: 12, marginBottom: 24, lineHeight: 1.6 }}>
-                This platform shares its account list with isb-explorer. If you've never signed into isb-explorer before, visit it first to get set up, then come back here. If you have used it before, this may be a setup issue — contact AAC.
+                Your account record is created the first time you sign in, so this shouldn't happen. Contact AAC and we'll set it up.
               </p>
               <button
                 onClick={onSignOut}

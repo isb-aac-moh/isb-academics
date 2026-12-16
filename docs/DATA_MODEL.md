@@ -1,6 +1,6 @@
 # Data Model
 
-All tables live in the Supabase project shared with `isb-explorer`. Every schema change is a timestamped file in `supabase/migrations/`, and those files are the source of truth. This doc is a readable summary, current as of `20261216050018_cohorts.sql` (2026-12-16).
+All tables live in one Supabase project, first created for `isb-explorer` (now retired). Every schema change is a timestamped file in `supabase/migrations/`, and those files are the source of truth. This doc is a readable summary, current as of `20261216050018_cohorts.sql` (2026-12-16).
 
 To apply migrations: `supabase db push`, with the CLI linked via `supabase link --project-ref ujnrgvmbahbepdnahtle`. Always use the CLI, never the dashboard's SQL editor, or the migration history drifts. See [ARCHITECTURE.md](ARCHITECTURE.md#database-changes).
 
@@ -8,7 +8,7 @@ To apply migrations: `supabase db push`, with the CLI linked via `supabase link 
 
 | Area | Table | Purpose | Who can read / write |
 |---|---|---|---|
-| Identity | `users` | Shared account row, `is_admin` flag. Owned by isb-explorer. | See isb-explorer |
+| Identity | `users` | One row per account, created by `handle_new_user()` at sign-up; batch (`cohort_year`, `campus`) and the `is_admin` flag kept in step with `user_roles`. | Below |
 | Catalogue | `courses` | Every core, Flexi Core and elective course | Everyone / admins |
 | Catalogue | `gating_core_courses` | 5 core courses whose F grade closes a concentration | Everyone / fixed seed |
 | Catalogue | `course_grading_profiles` | Grading, exams, workload, group and attendance rules, student feedback, per course | Everyone / admins |
@@ -111,7 +111,6 @@ One row per student, keyed on `user_id`. This is the Bidding Planner's core inpu
 | `international_exchange_points_used` | integer, nullable | Self-reported — International Exchange draws from the same 4,500-point pool as regular bidding but isn't modeled as a full flow yet (see ROADMAP). |
 | `inter_campus_exchange_points_used` | integer, nullable | Self-reported, same reasoning. |
 | `onboarded_at` | timestamptz, nullable | When first-sign-in setup (background, goals) was finished. Every profile existing on 2026-12-16 was marked done, and a profile was created for each account that had none. |
-| `share_bid_results` | boolean, nullable | Consent for future batches to see this student's paid points as part of a range (5+ people, no names). Null means not asked yet. Nothing reads it yet. |
 | `cross_listed_concentration_choices` | jsonb, default `{}` | Course code → concentration area. Which single concentration a cross-listed course counts toward (FAQ Q45). Set from the chips in `ConcentrationChoice.tsx` for any course tagged to 2+ concentrations, and the student may pick an area that isn't one of their targets (the course then counts toward neither target). With no entry, `chosenConcentrationFor` in `lib/creditProgress.ts` uses the first target the course matches, then the course's first area. |
 
 **RLS:** `auth.uid() = user_id` for all operations — students can only ever see/edit their own row.
@@ -460,9 +459,23 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 43. `cohorts` (2026-12-16) -- `cohorts` and `cohort_terms`, `courses.cohort_id`, `my_cohort()`; Pulse policies and statistics scoped to the student's batch; `app_settings` retired.
 44. `batch_admin` (2026-12-16) -- `course_codes` (Learn now references it), one course row per batch, `resources.cohort_id`, `create_cohort()`, `user_roles` with `grant_role()` and `revoke_role()`, and `admin_change_log`.
 45. `access_and_batch_choice` (2026-12-16) -- no app writes to `users`; sign-up refused for addresses outside `@isb.edu` and `allowed_outside_emails`; `pending_roles`; `users.cohort_year` and `campus` lose their defaults; `set_my_cohort()` and `set_user_cohort()`.
-46. `onboarding` (2026-12-16) -- `student_academic_profiles.onboarded_at` and `share_bid_results`; a profile row for every existing account.
+46. `onboarding` (2026-12-16) -- `student_academic_profiles.onboarded_at` and `share_bid_results` (consent to show paid points to later batches); a profile row for every existing account.
 47. `pulse_edit_limit` (2026-12-16) -- a trigger adds one to `pulse_check_submissions.edit_count` on every update, so the limit of 3 edits can't be bypassed.
 48. `granted_by_set_null` (2026-12-16) -- deleting an account no longer fails when that person had granted someone a role.
 49. `ops_engine` (2026-12-16) -- `cohort_terms.bidding_opens_on` (Co'27's from the long calendar), `cohorts.auto_live_round`, `sync_live_rounds()` on pg_cron, `ops_due()`, `ops_done` and `mark_ops_done()`; `create_cohort()` also copies bidding open dates.
+50. `drop_share_bid_results` (2026-12-16) -- removes `share_bid_results`. Showing later batches what an earlier one paid was dropped: demand differs every year and it works against closed bidding ([ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about)).
+
+Also applied, and not numbered above because they fixed or seeded rather than changed the shape:
+
+- `seed_course_outline_resources` (2026-07-22): outline links for Terms 1 to 3 and Block Weeks 1 and 2, from ASA's SharePoint.
+- `dedupe_bid_plan_entries` (2026-07-25): removed duplicate bids from a double-clicked Add button, and a unique rule to stop it recurring.
+- `nav_links_href_unique` and `resources_course_url_unique` (2026-07-26, 07-27): unique rules so a re-run seed can't duplicate rows.
+- `nav_links_visibility_rls` (2026-07-29): admin-only sidebar links hidden by the database, not only by the page.
+- `seed_term4_course_outlines_first_run` (2026-08-03): recovered from the database's migration record on 2026-08-14; it had run but was never committed.
+- `opmg_session10_inventory_and_lean_widgets` and `opmg_session10_questions` (2026-08-15): OPMG session 10 content and its questions.
+- `seed_suet_revision_course` (2026-09-25): SUET's end-term revision guide in Learn.
+- `custom_pages_bucket` (2026-09-25): a public storage bucket so admins can upload a standalone HTML page from Nav Links or Resources and link to it.
+- `learn_content_authenticated_read` (2026-09-30): Learn content readable only when signed in.
+- `compass_private_bucket` (2026-10-15) and `compass_connector_outcome` (2026-11-07): Compass's private data file, and the connector's record of whether each search found an answer.
 
 If you're debugging something that references an older shape (e.g. `resources.category`), check this list — it was real, then removed.
