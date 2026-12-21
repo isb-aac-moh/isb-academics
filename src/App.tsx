@@ -22,11 +22,9 @@ const BiddingPlanner = lazyWithReload(() => import("./pages/BiddingPlanner"));
 const CreditTracker = lazyWithReload(() => import("./pages/CreditTracker"));
 const AdminPage = lazyWithReload(() => import("./pages/AdminPage"));
 const CourseResources = lazyWithReload(() => import("./pages/CourseResources"));
-const TermFourDossier = lazyWithReload(() => import("./pages/TermFourDossier"));
 const TermFourBiddingQA = lazyWithReload(() => import("./pages/TermFourBiddingQA"));
 const TermDossier = lazyWithReload(() => import("./pages/TermDossier"));
 const NoticeBoard = lazyWithReload(() => import("./pages/NoticeBoard"));
-const PulseCheck = lazyWithReload(() => import("./pages/PulseCheck"));
 const CompassSection = lazyWithReload(() => import("./compass/CompassSection"));
 const OAuthConsent = lazyWithReload(() => import("./pages/OAuthConsent"));
 const LearnSection = lazyWithReload(() => import("./learn/LearnSection"));
@@ -38,7 +36,6 @@ const LearnSection = lazyWithReload(() => import("./learn/LearnSection"));
 const PRELOAD_BY_PATH: [string, { preload: () => Promise<unknown> }][] = [
   ["/tracker", CreditTracker],
   ["/planner", BiddingPlanner],
-  ["/pulse-check", PulseCheck],
   ["/resources", CourseResources],
   ["/dossier", TermDossier],
   ["/learn", LearnSection],
@@ -87,9 +84,7 @@ export default function App() {
         <Route path="/planner" element={<Navigate to="/planner/background" replace />} />
         <Route path="/planner/:step" element={<BiddingPlanner />} />
         <Route path="/tracker" element={<CreditTracker />} />
-        <Route path="/pulse-check" element={<PulseCheck />} />
         <Route path="/resources" element={<CourseResources />} />
-        <Route path="/term4" element={<TermFourDossier />} />
         <Route path="/term4-bidding-qa" element={<TermFourBiddingQA />} />
 
         {/* One page per term, driven by course_grading_profiles — a new term needs a

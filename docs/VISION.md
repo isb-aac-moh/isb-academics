@@ -30,7 +30,7 @@ Four things go wrong for a PGP student, and each tool exists to fix one of them.
 
 | Layer | Job | In the app today | Problem it fixes |
 |---|---|---|---|
-| **One home** | Replace the ten tabs | Credit Tracker, Bidding Planner, Term Dossier, Bidding Pulse, Course Resources | 2 |
+| **One home** | Replace the ten tabs | Credit Tracker, Bidding Planner, Term Dossier, Course Resources | 2 |
 | **Learn** (called "LearnKit" in the films) | A tutor that works at your pace: a short concept, then practice that brings back what you got wrong | 4 core courses, 845 questions | 1 |
 | **Compass** | Ask a real problem in your own words and get what ISB taught on it, from every course, linked to the class | 22 courses, 1,163 checked idea cards; admins only | 3 |
 | **Compass in Claude** | Take it with you: the same cards inside the AI a student already uses, during and after ISB | Connector pilot, admins only | 4 |

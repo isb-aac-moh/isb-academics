@@ -44,7 +44,7 @@ export const PLAYBOOKS: Playbook[] = [
     when: "Each round. With automatic rounds switched on in Batches, the switching happens by itself every night.",
     steps: [
       { text: "Switch the term live when bidding opens; switch it off when the last phase closes.", tab: "overview" },
-      { text: "Optionally add a popup pointing students to the Planner, Dossier or Pulse.", tab: "popups" },
+      { text: "Optionally add a popup pointing students to the Planner or Dossier.", tab: "popups" },
     ],
   },
   {

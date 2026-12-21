@@ -102,8 +102,6 @@ export const POPUP_PAGES = [
   { value: "/tracker", label: "Credit Tracker" },
   { value: "/planner", label: "Bidding Planner" },
   { value: "/resources", label: "Course Resources" },
-  { value: "/pulse-check", label: "Pulse Check" },
-  { value: "/term4", label: "Term 4 Dossier" },
   { value: "/term4-bidding-qa", label: "Term 4 Bidding Q&A" },
   { value: "/learn", label: "Learn (any page)" },
   { value: "/notices", label: "Notice Board" },

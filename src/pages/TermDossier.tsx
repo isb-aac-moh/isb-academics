@@ -9,7 +9,7 @@
  *
  * The route is /dossier/:term rather than /term5 so next term needs no new page:
  * seed course_grading_profiles for that term's courses and its dossier appears.
- * Term 4 predates this and stays as its own static file at /term4.
+ * Term 4 had an older static page that scored courses; it was removed.
  */
 import { useId, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";

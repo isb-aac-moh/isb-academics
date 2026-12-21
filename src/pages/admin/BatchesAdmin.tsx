@@ -48,7 +48,7 @@ function Status({ batch, api }: { batch: Batch; api: Api }) {
       <label className="flex items-start gap-2" style={{ fontSize: 12.5, fontFamily: FONT.sans, color: COLOR.ink2, marginTop: 14, maxWidth: 680 }}>
         <input type="checkbox" checked={batch.auto_live_round} onChange={toggleAuto} style={{ marginTop: 3 }} />
         <span>
-          <b>Open and close bidding rounds automatically.</b> Every night, the live round becomes the terms whose bidding dates (below) include that day, so Planner and Pulse follow ISB's calendar. Switching a term by hand in Overview still works until the next night. Needs "Bidding opens" and "Bidding closes" for every term with bidding.
+          <b>Open and close bidding rounds automatically.</b> Every night, the live round becomes the terms whose bidding dates (below) include that day, so the Planner follows ISB's calendar. Switching a term by hand in Overview still works until the next night. Needs "Bidding opens" and "Bidding closes" for every term with bidding.
         </span>
       </label>
       {error && <Note tone="error">{error}</Note>}
@@ -76,7 +76,7 @@ function Rules({ batch, api }: { batch: Batch; api: Api }) {
 
   return (
     <div style={panel}>
-      <Title sub="From ISB's Elective Bidding FAQ. The Planner, Credit Tracker and Bidding Pulse use these for this batch.">Points rules</Title>
+      <Title sub="From ISB's Elective Bidding FAQ. The Planner and Credit Tracker use these for this batch.">Points rules</Title>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ maxWidth: 560 }}>
         {RULES.map((r) => (
           <label key={r.key} style={{ fontSize: 12, fontFamily: FONT.sans, color: COLOR.ink2 }}>

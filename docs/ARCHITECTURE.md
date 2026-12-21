@@ -41,7 +41,7 @@ flowchart LR
   Mac -- "migrations (CLI), reads ops_due()" --> PG
 ```
 
-There is no custom backend server. The browser app talks directly to Supabase, and **Row Level Security (RLS)** policies in Postgres decide what each signed-in user may read or write. Anything sensitive that students need in aggregate (Bidding Pulse statistics, Learn admin statistics) goes through Postgres functions that return only the safe summary.
+There is no custom backend server. The browser app talks directly to Supabase, and **Row Level Security (RLS)** policies in Postgres decide what each signed-in user may read or write. Anything sensitive that students need in aggregate (Learn admin statistics) goes through Postgres functions that return only the safe summary.
 
 ## The Supabase project's history
 
@@ -97,11 +97,11 @@ src/
     RequireAdmin.tsx      Route guard
     PopupManager.tsx      Admin-driven dialogs
     CourseDetailModal.tsx Course side panel (resources + faculty)
-    FacultySection.tsx    Faculty cards and rating badge
+    FacultySection.tsx    Faculty cards (rating badge switched off)
     ConcentrationChoice.tsx, Dropdown.tsx
   pages/                One file per top-level page
-    CreditTracker, BiddingPlanner, PulseCheck, CourseResources,
-    TermDossier, TermFourDossier, TermFourBiddingQA, NoticeBoard,
+    CreditTracker, BiddingPlanner, CourseResources,
+    TermDossier, TermFourBiddingQA, NoticeBoard,
     AdminPage, Login, Onboarding, OAuthConsent
     planner/              The five planner steps + TermGlance
     admin/                Guide (and its playbooks), Coming up, Batches, Term setup, Import and Team
@@ -117,7 +117,6 @@ src/
     workloadRadar.ts      avg() helper (the radar and workload score are no longer shown)
     relevance.ts          Soft relevance tags
     lazyWithReload.ts     Stale-chunk recovery
-    devFixtures.ts        Fake Pulse data for local dev
   types/index.ts        Shared TypeScript types
   learn/                The Learn section (see LEARN.md)
 public/                 Static files: icons, Term 4 HTML pages, revision guides, Term 4 outline PDFs
@@ -149,11 +148,9 @@ While there is no user, `App.tsx` renders `<Login />` for any path without chang
 /tracker                   Credit Tracker (home)
 /planner                   → /planner/background
 /planner/:step             Bidding Planner; step ∈ background, goals, plan, glance, budget
-/pulse-check               Bidding Pulse
 /resources                 Course Resources (?q, term, kind, type, course, view)
 /dossier/:term             Term Dossier; term as a slug, e.g. term-5
 /term5                     → /dossier/term-5
-/term4                     Term 4 Dossier (iframe of public/term4-dossier.html)
 /term4-bidding-qa          Term 4 Bidding Q&A (iframe of public/term4-bidding-qa.html)
 /learn/*                   Learn section (its own nested routes, see LEARN.md)
 /notices                   Notice Board               [admin only]
@@ -190,7 +187,6 @@ Every kind of server data has one small hook in `src/hooks/` that owns a `useSta
 | `useCohort` | The signed-in user's batch through the `my_cohort()` function: term dates, points rules (4,500 points, 100 minimum, 100 reserve per credit, 18 credits for Co'27), live bidding terms, term credit limits |
 | `useCourseGradingProfiles` | `course_grading_profiles` |
 | `useFaculty` | `faculty`, `course_faculty`, `faculty_ratings` |
-| `usePulseCheck` | `pulse_check_submissions` + the two Pulse functions |
 | `useResources` | `resources` |
 | `useNotifications` | `notifications` |
 | `useNavLinks` | `nav_links` |
@@ -220,7 +216,7 @@ Business rules live in plain functions in `src/lib/` (credit maths, relevance ta
 { "rewrites": [{ "source": "/((?!.*\\.[a-zA-Z0-9]+$).*)", "destination": "/index.html" }] }
 ```
 
-Any path without a file extension is served `index.html` so React Router can handle it. Without this, refreshing `/admin/courses` in production would 404, even though it works locally (Vite's dev server does the same rewrite automatically, which hides the bug). Paths with an extension, like `/term4-dossier.html` or `/icon-192.png`, are served as real files.
+Any path without a file extension is served `index.html` so React Router can handle it. Without this, refreshing `/admin/courses` in production would 404, even though it works locally (Vite's dev server does the same rewrite automatically, which hides the bug). Paths with an extension, like `/term4-bidding-qa.html` or `/icon-192.png`, are served as real files.
 
 **Normal path:** open a PR, CI runs, Vercel posts a preview deployment, merge to `main`, and Vercel builds and deploys to production within about a minute. There is no staging gate between `main` and production.
 
@@ -279,6 +275,5 @@ Some older `.env.local` files also contain Azure and Google Maps keys copied fro
 ## Local development tips
 
 - `npm run dev` on port 5174. `.claude/launch.json` defines the same server for Claude Code's preview browser.
-- **Dev mode shows fake Bidding Pulse statistics** (`src/lib/devFixtures.ts`) so testing doesn't pollute the real cohort numbers in the shared database. Real Pulse data can only be checked on production.
 - Anything else you save locally (bid plans, grades, admin edits) writes to production data, unless you're on the test copy (`scripts/test-db.sh setup`, which points `.env.local` at it; `stop` removes that file). Use your own account and clean up.
 - **Recruiter demo:** opening `/demo`, or "Login to see demo" on the sign-in page, runs the whole app against an in-memory fake database (`src/lib/demoClient.ts`, seeded from `demoData.ts` and `demoSeed.ts`) with fictional data. Nothing reaches Supabase. A new table or database function a page reads needs fake data there, or that page breaks in the demo.

@@ -81,7 +81,7 @@ Today the Supabase project sits in Eshan's personal organisation, so only he can
 
 ## Student data
 
-The app holds students' bid plans, results, grades, Pulse answers, Learn progress and answers to onboarding. Only the student can read their own; aggregates (Pulse) appear only above 5 respondents; admins see none of it. If a student asks for their data to be deleted, delete their row in `auth.users` from the Supabase dashboard (Authentication → Users): their profile, plans, results, grades, Pulse answers, Learn progress and roles go with it. If the delete is refused, they created places or WhatsApp groups in the retired isb-explorer app; delete those rows in `places` and `wa_groups` first.
+The app holds students' bid plans, results, grades, Pulse answers, Learn progress and answers to onboarding. Only the student can read their own; no other student sees any of it, and admins see none of it. If a student asks for their data to be deleted, delete their row in `auth.users` from the Supabase dashboard (Authentication → Users): their profile, plans, results, grades, Pulse answers, Learn progress and roles go with it. If the delete is refused, they created places or WhatsApp groups in the retired isb-explorer app; delete those rows in `places` and `wa_groups` first.
 
 ## Handover checklist (by 28 February 2027)
 

@@ -3,10 +3,9 @@
 // it's shaped exactly like the real tables so every screen in the app renders as it would for a
 // real student.
 import { DEMO_USER_ID } from "./demoMode";
-import { fakePulseResults, fakePulseHistograms } from "./devFixtures";
 import type {
   Course, GatingCoreCourse, Faculty, CourseFaculty, FacultyRating, CourseGradingProfile,
-  Resource, Notification, User, StudentAcademicProfile, PulseCheckSubmission,
+  Resource, Notification, User, StudentAcademicProfile,
 } from "../types";
 import type { BidPlanEntry } from "../hooks/useBidPlan";
 import type { ActualEnrollment } from "../hooks/useActualEnrollments";
@@ -123,7 +122,6 @@ export const DEMO_RESOURCES: Resource[] = [
 
 export const DEMO_NOTIFICATIONS: Notification[] = [
   { id: "n-1", title: "Term 5 bidding opens Monday", body: "Bidding for Term 5 electives opens at 9 AM. Review your plan in the Bidding Planner before points reset.", tag: "Urgent", pinned: true, created_at: "2026-09-10T09:00:00Z" },
-  { id: "n-2", title: "Pulse Check now live for Term 5", body: "Submit your bid-point estimate for any Term 5 course to see the cohort's range.", tag: "Important", pinned: false, created_at: "2026-09-08T09:00:00Z" },
   { id: "n-3", title: "Faculty ratings updated", body: "AY 2025-26 faculty ratings have been added to Course Resources.", tag: "Info", pinned: false, created_at: "2026-08-20T09:00:00Z" },
 ];
 
@@ -179,17 +177,3 @@ export const DEMO_ACTUAL_ENROLLMENTS: ActualEnrollment[] = [
   { id: "ae-7", user_id: DEMO_USER_ID, course_id: "c-t4-fin", term: "Term 4", points_paid: 950, grade: "A-" },
   { id: "ae-8", user_id: DEMO_USER_ID, course_id: "c-t4-mktg", term: "Term 4", points_paid: 620, grade: "B+" },
 ];
-
-export const DEMO_PULSE_SUBMISSIONS: PulseCheckSubmission[] = [
-  { id: "pc-1", user_id: DEMO_USER_ID, course_id: "c-t5-fin1", term: "Term 5", bid_points_estimate: 1100, edit_count: 0, created_at: "2026-09-09T12:00:00Z" },
-];
-
-export function pulseResultsForTerm(term: string) {
-  const ids = DEMO_COURSES.filter((c) => c.term === term && !c.is_core).map((c) => c.id);
-  return ids.length ? fakePulseResults(ids) : [];
-}
-
-export function pulseHistogramsForTerm(term: string) {
-  const ids = DEMO_COURSES.filter((c) => c.term === term && !c.is_core).map((c) => c.id);
-  return ids.length ? fakePulseHistograms(ids) : [];
-}

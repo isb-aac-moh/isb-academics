@@ -80,7 +80,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
     <div className="space-y-10">
       <p style={{ fontFamily: FONT.serif, fontSize: 15, color: COLOR.ink2, lineHeight: 1.6 }}>
         {areas.length > 0
-          ? "Here's where you stand, and what's worth looking at right now."
+          ? "Here's where you stand."
           : "You haven't picked a concentration or specialization — browse general electives below, or go back a step to set a goal."}
       </p>
       {areas.map((area) => (

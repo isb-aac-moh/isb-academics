@@ -31,6 +31,7 @@ It grew out of one recurring AAC complaint, that students were guessing at elect
 | 2026-12-16 | Onboarding (PR #84) | First sign-in asks for batch, background and goals. |
 | 2026-12-16 | Handover and workflows (PR #85) | Fixes students could hit (core courses as electives, minimum bid, closed concentrations, Pulse edit limit), professors linked to faculty profiles on import, Flexi Core per batch. The `ops_due()` planner, Admin → Guide, automatic bidding rounds, Import → Term dates, Claude workflow skills, a weekly scheduled check, test copy and backup scripts, a keep-awake check, and the handover and workflow docs. |
 | 2026-12-16 | Removed | The onboarding question asking students to share what they paid with future batches, by Eshan's decision (see below). |
+| 2026-12-21 | Removed before sharing with ASA | Bidding Pulse (page, menus, and students' access to its statistics; the old answers stay in the database), the static Term 4 Dossier with its pressure scores and tiers plus its 16 outline PDFs, and the faculty rating badges on Course Resources cards. |
 
 The full list of what each tool does today is in [PRODUCT.md](PRODUCT.md).
 
@@ -87,9 +88,9 @@ Not asked, because nothing would use it: phone or WhatsApp numbers, section, hom
 
 **No recommendation or risk layer.** A "risk tier per elective based on historical bid demand" was seriously considered early on and cut: this cohort had no bidding history yet, and self-reported data was judged likely to be biased (only big winners and losers bother reporting).
 
-**Bidding Pulse shipped anyway, knowingly.** Pulse carries the same self-report risk, and worse: in a sealed-bid auction a student has a reason to under-report interest in a course they want, to discourage other bidders. An `/office-hours` design session walked through this. The decision was to accept it in exchange for a better signal than hearsay, on the condition that statistics stay hidden below 5 respondents and nobody can read anyone else's raw estimate. The rules have since loosened from "immutable" to "3 edits and removable", because preferences genuinely shift during a live round. Whether Pulse numbers track real clearing prices hasn't been checked against a real round yet.
+**Bidding Pulse shipped anyway, knowingly, and was removed on 2026-12-21.** Pulse carries the same self-report risk, and worse: in a sealed-bid auction a student has a reason to under-report interest in a course they want, to discourage other bidders. An `/office-hours` design session walked through this. The decision was to accept it in exchange for a better signal than hearsay, on the condition that statistics stay hidden below 5 respondents and nobody can read anyone else's raw estimate. The rules have since loosened from "immutable" to "3 edits and removable", because preferences genuinely shift during a live round. Whether Pulse numbers tracked real clearing prices was never checked. It was removed before the app was shared with ASA, so the app shows no bidding signal from other students.
 
-**No past batches' bids, ever.** Showing a later batch what an earlier one bid or paid (ranges, histograms, ISB's historical bidding data) was considered twice and rejected on 2026-12-16: demand differs every year, so old prices mislead, and publishing them works against closed bidding. A consent question for it shipped in onboarding for one day and was removed, with its column. Bidding Pulse, within one live round of one batch, is the only bidding signal the app shows.
+**No past batches' bids, ever.** Showing a later batch what an earlier one bid or paid (ranges, histograms, ISB's historical bidding data) was considered twice and rejected on 2026-12-16: demand differs every year, so old prices mislead, and publishing them works against closed bidding. A consent question for it shipped in onboarding for one day and was removed, with its column.
 
 **No embedding of resource links.** SharePoint, Google Drive and Notion block being shown in frames, and there's no reliable way to detect that before showing a student a blank box. Links open in a new tab.
 
@@ -112,16 +113,9 @@ Found in a code review for this documentation update on 2026-09-15. None have be
 - ~~**Points in the confirmed-courses list save on every keystroke.**~~ Fixed 2026-12-16: they save when the field is left.
 - **Removing a course from Bid Budget doesn't send the `bid_entry_removed` event**, so PostHog undercounts removals.
 
-**Bidding Pulse**
-
-- ~~**The 3-edit limit can be bypassed** by a hand-crafted request.~~ Fixed 2026-12-16 with a trigger. Removing and resubmitting still starts over, on purpose.
-- ~~**Empty-state text says "No Block Week bidding is live right now".**~~ Fixed 2026-12-16.
-- Changing an existing submission to a course already submitted shows a generic error.
-- Quartiles are fetched but not displayed.
-
 **Course Resources and popups**
 
-- Platform Directory and pinned links to in-app pages (`/term4`, `/dossier/term-5`) open in a new tab and don't send `resource_opened`.
+- Platform Directory and pinned links to in-app pages (`/term4-bidding-qa`, `/dossier/term-5`) open in a new tab and don't send `resource_opened`.
 - Popups have no page option for `/dossier`. Page matching is by prefix, so a popup for `/term4` also shows on `/term4-bidding-qa`.
 
 **Analytics**
@@ -144,8 +138,8 @@ Found in a code review for this documentation update on 2026-09-15. None have be
 **Housekeeping**
 
 - The `app_settings` table is no longer read by anything (replaced by `cohorts` on 2026-12-16). Drop it once the change has run through a round.
-- Several code comments cite migration file names that don't exist or describe older behaviour (the `AppSettings` and Pulse types in `src/types/index.ts`, `TermGlance.tsx`'s header, `devFixtures.ts`, `AdminMaterials.tsx`).
-- `Term 4 Course Comparison.html` at the repo root isn't linked from anywhere. `public/course-outlines/` (16 Term 4 PDFs) is only used by the static Term 4 Dossier.
+- Several code comments cite migration file names that don't exist or describe older behaviour (the `AppSettings` type in `src/types/index.ts`, `TermGlance.tsx`'s header, `AdminMaterials.tsx`).
+- `Term 4 Course Comparison.html` at the repo root isn't linked from anywhere.
 - `StepGoals.tsx` hardcodes the concentration and specialization lists instead of using the shared types.
 - Only the credit, budget and GPA maths have automated tests (`npm test`). The mastery logic in `src/learn/lib/` is the next thing worth covering.
 

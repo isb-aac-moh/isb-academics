@@ -9,7 +9,7 @@ PGP students at ISB during their programme year, one batch at a time. It was bui
 The app is shaped around the programme's calendar:
 
 - **Terms 1 to 3** are core courses plus Flexi Core picks in Terms 2 and 3. No bidding. Students mostly use Learn and Course Resources here, and log grades in the Credit Tracker.
-- **Terms 4 to 7 and Block Weeks 1 to 4** are electives, won by bidding. This is where the Bidding Planner, Term Dossier and Bidding Pulse matter.
+- **Terms 4 to 7 and Block Weeks 1 to 4** are electives, won by bidding. This is where the Bidding Planner and Term Dossier matter.
 - **All year**, the Credit Tracker is the home page and the running record.
 
 ## Product rules that apply everywhere
@@ -19,7 +19,7 @@ These were explicit decisions, and they show up in several tools.
 1. **Never recommend what to bid or which course to take.** The app shows where a student stands against goals they set themselves. "Matches your role" style tags are informational and never used to rank courses. The Dossier's "Build the term" describes a mix of courses without scoring it.
 2. **Nothing is submitted anywhere.** The bid plan is a personal notebook. It is not connected to Registro.
 3. **Never average things that shouldn't be averaged.** Faculty ratings always show one real, labelled offering (course, campus, year), never a blended score. Ratings on the old 7-point scale and new 5-point scale are never mixed.
-4. **Cohort data is only shown in aggregate, and only above a threshold.** Bidding Pulse hides every statistic until 5 students have answered, and no one, including admins, can read another student's raw estimate. Nothing is carried from one batch to the next: a batch never sees what an earlier batch bid or paid.
+4. **No bidding data from other students is shown.** Bidding Pulse, which showed a live round's anonymous estimates, was removed on 2026-12-21. Nothing is carried from one batch to the next: a batch never sees what an earlier batch bid or paid.
 5. **"Not stated" is not a guess.** If a course outline doesn't say whether attendance is mandatory, the app says "Not stated in the outline" rather than assuming ISB's default.
 6. **Soft-disable, don't delete.** Courses are hidden with a switch, never deleted, because ISB has brought dropped courses back before.
 7. **Colour is never the only signal.** Tags, warnings and statuses always carry text.
@@ -68,7 +68,7 @@ Specializations: Healthcare, Manufacturing, Public Policy, Infrastructure.
 - **One card per target concentration or specialization**, with a progress bar out of 6 credits. If a failed gating course has closed it, the card turns red and says so.
 - **Courses grouped by term.** Terms the admin has marked as the live bidding round are open at the top under "Live now". Other terms are collapsed, with the next one pre-opened.
 - **A General Electives card** for courses outside all chosen areas.
-- **Each course row** shows the name, faculty rating badge, professor, term, credits, links to the outline and overview video, a "Profile" link to a side panel with faculty details and resources, "counts toward" tags, and soft relevance tags ("Matches your role", "Connects to your undergrad", "Builds on a Term 2/3 course you already took").
+- **Each course row** shows the name, professor, term, credits, links to the outline and overview video, a "Profile" link to a side panel with faculty details and resources, "counts toward" tags, and soft relevance tags ("Matches your role", "Connects to your undergrad", "Builds on a Term 2/3 course you already took").
 - **Adding a course** takes a points amount. It is blocked if the points exceed what's available, or if the term would go over its admin-set maximum credits.
 - **Cross-listed courses** (tagged to two or more concentrations) show chips to pick which concentration they count toward. ISB's FAQ Q45 says a course counts toward only one. The default is the first of the student's targets that the course matches.
 
@@ -88,18 +88,6 @@ For each live term:
 - One box per term, showing planned credits against ISB's limits (Term 4 and 6: 3 to 4 credits; Term 5 and 7: 3 to 5; Block Weeks: up to 1). Admins can change these limits.
 - "Nothing here is submitted to Registro."
 
-## Bidding Pulse (`/pulse-check`)
-
-A structured alternative to guessing from WhatsApp. During a live round, students can share how many points they expect to bid on a course.
-
-1. The page shows one section per live term.
-2. The student picks a course, enters an estimate (100 to 4,500 points), and confirms in a dialog. They can add more courses, one submission per course.
-3. Each submission can be edited up to 3 times or removed while the round is live.
-4. **The cohort view only unlocks after the student has submitted at least once for that term.** This stops people reading without contributing.
-5. Each course card shows "Not enough data yet (n/5)" until 5 students have answered. After that it shows the min to max range, the number of responses, and a 5-bar histogram. Cards stay in catalogue order, never sorted by popularity.
-
-Why it was built despite the risk: in a sealed-bid auction, students have a reason to under-report interest in courses they want. That was discussed and accepted in exchange for a better signal than hearsay. Only aggregates above the threshold are shown, and raw estimates are unreadable by anyone else; those limits were part of the decision. See [ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about).
-
 ## Term Dossier (`/dossier/:term`)
 
 One page per term that compares every elective using data taken from the official course outlines. It is live for Term 5 at `/dossier/term-5`, and `/term5` redirects there. A new term needs data in the database, not new code.
@@ -108,15 +96,17 @@ One page per term that compares every elective using data taken from the officia
 - **Browse tab:** sorted A to Z by default; also by code, professor, exam weight, group weight or individual weight. Filter by things students actually ask about: no sit-down exam, cross-section groups allowed, self-selected groups, peer evaluation, attendance not mandatory, group work of 25% or less, plus a concentration filter. Each card shows what the course counts toward.
 - **Side by side tab:** up to 4 pinned courses in a comparison table.
 - **Build the term tab:** pick up to 4 courses and see the combined credits, exam count and a plain description of the mix.
-- **Course detail:** what you learn, what it counts toward, grade split, "Good to know before you bid" (exams, group size, cross-section groups, how groups are formed, peer evaluation, attendance), the rest of the brief, faculty cards with ratings and the overview video, a line saying when the outline was read and that professors can revise it, and the outline link.
+- **Course detail:** what you learn, what it counts toward, grade split, "Good to know before you bid" (exams, group size, cross-section groups, how groups are formed, peer evaluation, attendance), the rest of the brief, faculty cards and the overview video, a line saying when the outline was read and that professors can revise it, and the outline link.
 
-The Dossier and Your Term describe courses and do not rank them. There is no workload score, tier, chart or "heaviest first" sort, and no student feedback, because outlines change when students talk to professors and a number would outlive the outline (feedback from ASA, 2026-10-30). The six 0-5 load scores and `student_feedback` are still stored and editable in Admin, but no student page reads them. Faculty ratings are not shown on course cards in the Planner; they sit on the professor's card inside the course detail.
+The Dossier and Your Term describe courses and do not rank them. There is no workload score, tier, chart or "heaviest first" sort, and no student feedback, because outlines change when students talk to professors and a number would outlive the outline (feedback from ASA, 2026-10-30). The six 0-5 load scores and `student_feedback` are still stored and editable in Admin, but no student page reads them. Faculty ratings are not shown anywhere a student browses: not on Planner rows, Course Resources cards or the course detail. ASA said rating and workload scores were making students drop courses during bidding. The professor's card keeps links to ASA's own ratings pages. The ratings are still imported and stored; `SHOW_ASA_RATINGS` in `FacultySection.tsx` brings them back.
 
-**Faculty ratings** come from ASA's FacultyRatings pages. The badge picks one real past offering in this order: this course at Mohali, this course at another stated campus, this course with no campus stated, then the professor's most recent other course (labelled "other course"). Ratings with fewer than 5 responses are marked.
+**Faculty ratings** come from ASA's FacultyRatings pages. When shown, the badge picks one real past offering in this order: this course at Mohali, this course at another stated campus, this course with no campus stated, then the professor's most recent other course (labelled "other course"). Ratings with fewer than 5 responses are marked.
 
-### Term 4 Dossier and Bidding Q&A (`/term4`, `/term4-bidding-qa`)
+### Term 4 Bidding Q&A (`/term4-bidding-qa`)
 
-Two standalone HTML pages built for the Term 4 round by Vidhi Agarwal and credited to AAC and the AI Native SIG. They are shown inside the app in a full-height frame and are not connected to the database. The Q&A page links to a ChatGPT-based "Term 4 Bidding Assistant". Both are kept for reference and listed in Course Resources' Platform Directory. The database-driven Term Dossier replaces this approach for Term 5 onward.
+A standalone HTML page built for the Term 4 round by Vidhi Agarwal and credited to AAC and the AI Native SIG, explaining each bidding phase. It is shown inside the app in a full-height frame and is not connected to the database. It links to a ChatGPT-based "Term 4 Bidding Assistant".
+
+The Term 4 Dossier (`/term4`) that sat beside it was removed on 2026-12-21, with the 16 Term 4 outline PDFs only it used. It gave each course a 1-10 "pressure" score and a Chill/Moderate/Intense tier and suggested swapping courses, which the database-driven Term Dossier was built to avoid. `/term4` now lands on the home page.
 
 ## Course Resources (`/resources`)
 
@@ -169,13 +159,13 @@ Admins can show a one-off dialog on any page, for example to point students at L
 
 ## Installing on a phone
 
-The app is a Progressive Web App. On iOS (Safari, Share, Add to Home Screen) or Android it installs with the ISB icon and runs without browser bars. On phones, a bottom bar gives one-tap access to Learn, Tracker, Planner, Pulse and Resources.
+The app is a Progressive Web App. On iOS (Safari, Share, Add to Home Screen) or Android it installs with the ISB icon and runs without browser bars. On phones, a bottom bar gives one-tap access to Learn, Tracker, Planner and Resources.
 
 ## Who can do what
 
 | | Student | Admin (granted in Admin → Team) |
 |---|---|---|
-| Learn, Credit Tracker, Bidding Planner, Bidding Pulse, Term Dossiers, Course Resources | Yes | Yes |
+| Learn, Credit Tracker, Bidding Planner, Term Dossiers, Course Resources | Yes | Yes |
 | Notice Board | Greyed out | Yes, marked PREVIEW |
 | Admin panel (`/admin`) and Learn admin (`/learn/admin`) | No | Yes |
 | Learn courses switched off | "Coming soon" | Can open them, marked Preview |
@@ -187,6 +177,6 @@ AAC leads grant and remove admin access in Admin → Team, and every change is l
 
 Compass adds `compass_ask` (first 60 characters of the question), `compass_source_click` and `compass_report`.
 
-PostHog records these events: sign-in, planner step changes, bids added and removed, course profile opened, bids reconciled, grades logged, enrollments added and removed, Pulse submissions/edits/removals, resource opened, popup shown/dismissed/clicked, and Learn practice started. Session replay and error tracking are on. The Term Dossier, Notice Board and Course Resources filters don't send events yet.
+PostHog records these events: sign-in, planner step changes, bids added and removed, course profile opened, bids reconciled, grades logged, enrollments added and removed, resource opened, popup shown/dismissed/clicked, and Learn practice started. Session replay and error tracking are on. The Term Dossier, Notice Board and Course Resources filters don't send events yet.
 
 Adoption as of mid-November (sign-ups, return rate, peak weeks) is in [VISION.md](VISION.md#proof-so-far), with the caveats on each number.
