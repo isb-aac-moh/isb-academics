@@ -32,13 +32,6 @@ export const DEMO_EXPLAINERS: DemoExplainer[] = [
     whatStudentsDo: "Students use this 5-step planner to budget those points ahead of time, so they don't run out before hitting their credit requirements.",
   },
   {
-    id: "pulse-check",
-    prefix: "/pulse-check",
-    title: "Bidding Pulse",
-    whatItIs: "A crowdsourced, anonymous signal of what the rest of the cohort is planning to bid.",
-    whatStudentsDo: "Students submit their own planned bid to see the cohort's range — a sanity check before real bidding opens.",
-  },
-  {
     id: "resources",
     prefix: "/resources",
     title: "Course Resources",

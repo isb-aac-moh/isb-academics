@@ -1,12 +1,11 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Brain, GraduationCap, ListChecks, Activity, BookOpen } from "lucide-react";
+import { Brain, GraduationCap, ListChecks, BookOpen } from "lucide-react";
 import { COLOR, FONT } from "../lib/theme";
 
 const ITEMS = [
   { icon: Brain, label: "Learn", prefix: "/learn", to: "/learn" },
   { icon: GraduationCap, label: "Tracker", prefix: "/tracker", to: "/tracker" },
   { icon: ListChecks, label: "Planner", prefix: "/planner", to: "/planner/background" },
-  { icon: Activity, label: "Pulse", prefix: "/pulse-check", to: "/pulse-check" },
   { icon: BookOpen, label: "Resources", prefix: "/resources", to: "/resources" },
 ] as const;
 

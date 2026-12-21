@@ -9,8 +9,8 @@ import type { Course, FacultyRating } from "../types";
 const FEW_RESPONSES = 5;
 
 // ASA said workload and rating scores were making students drop courses during
-// bidding, so the per-professor ratings table stays out of the course popups.
-// Flip to true to bring it back.
+// bidding, so ratings stay off the course cards and out of the course popups.
+// Flip to true to bring them back.
 const SHOW_ASA_RATINGS = false;
 
 const fmt = (n: number | null) => (n === null ? "–" : n.toFixed(2));
@@ -23,6 +23,7 @@ const offeringLabel = (r: FacultyRating) =>
 // One chip per professor, each a single real rating labelled with where and when
 // it's from. Never averaged across offerings, campuses or scales.
 export function RatingBadge({ entries, courseCode }: { entries: CourseFacultyEntry[]; courseCode: string }) {
+  if (!SHOW_ASA_RATINGS) return null;
   const chips = entries.flatMap((e) => {
     const h = headlineRating(e.ratings, courseCode);
     return h ? [{ e, ...h }] : [];

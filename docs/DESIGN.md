@@ -51,7 +51,7 @@ Fixed option lists (terms, undergrad fields, work-ex roles, resource types, noti
 ### Desktop (768px and wider)
 
 - **Sidebar** on the left, navy, 220px wide. It collapses to a 72px white icon rail with hover labels. It collapses automatically when you enter Learn and expands again when you leave. The collapsed state isn't remembered between visits.
-- **Primary items, in order:** Learn, Credit Tracker, Bidding Planner, Bidding Pulse, Course Resources, Notice Board. These are hardcoded in `src/components/Sidebar.tsx`.
+- **Primary items, in order:** Learn, Credit Tracker, Bidding Planner, Course Resources, Notice Board. These are hardcoded in `src/components/Sidebar.tsx`.
 - **Extra links** from the admin-managed `nav_links` table appear below. At most 4 are shown; the rest collapse into one "N more in Resources" row, so the sidebar can't grow without limit.
 - **Footer:** Admin (admins only), the user's name, Sign out.
 - **Badges:** Notice Board shows "SOON" (disabled) to students and "PREVIEW" to admins. Pages that are admin-only previews also show an amber banner at the top.
@@ -59,7 +59,7 @@ Fixed option lists (terms, undergrad fields, work-ex roles, resource types, noti
 ### Mobile (under 768px)
 
 - A sticky navy top bar with a menu button that opens the sidebar as a drawer, always with full labels.
-- A **bottom tab bar** (`src/components/BottomNav.tsx`) with Learn, Tracker, Planner, Pulse and Resources. It respects the iPhone home-indicator safe area. Notice Board and Admin are only in the drawer.
+- A **bottom tab bar** (`src/components/BottomNav.tsx`) with Learn, Tracker, Planner and Resources. It respects the iPhone home-indicator safe area. Notice Board and Admin are only in the drawer.
 - Inside Learn the app's bottom bar hides and Learn's own (Home, Learn, Practice, You) takes its place, so two bars never stack.
 - The Bidding Planner's Back and Continue buttons stick just above the bottom bar.
 - Rows stack instead of squeezing; long labels wrap instead of overflowing.
@@ -88,9 +88,9 @@ These come from explicit product decisions. Follow them when adding screens.
 - **Say when data is missing.** "Not stated in the outline", "No grading profile yet", "Not enough data yet (3/5)". Never fill a gap with a default.
 - **Informational tags look soft.** Relevance tags are small amber tags, never styled like a recommendation or ranking.
 - **Keep catalogue order.** Lists of courses are not re-sorted by popularity or by cohort data.
-- **Charts should look as uncertain as the data is.** Bidding Pulse uses a coarse 5-bar histogram, not a smooth curve, because 5 to 20 answers don't justify one.
+- **Charts should look as uncertain as the data is.** A handful of answers gets a coarse bar chart, not a smooth curve.
 - **Warnings don't block** unless an ISB rule is hard. Spending into the reserve shows red but is allowed; going over a term's credit maximum or the points available does block adding a course.
-- **Confirm the irreversible.** Pulse submissions and removals go through a confirmation dialog.
+- **Confirm the irreversible.** Deletes and submissions go through a confirmation dialog.
 - **Open external material in a new tab.** Don't embed SharePoint, Drive or Notion; they block framing and a blank frame gives no clue why.
 - **Searchable dropdowns for long lists.** `src/components/Dropdown.tsx` replaces the native select for the ~130-course pickers.
 - **Collapse long lists** with a native `<details>` element whose summary line carries the counts, as the Credit Tracker's per-term groups do.
@@ -106,7 +106,6 @@ These come from explicit product decisions. Follow them when adding screens.
 | Chip picker saved straight to the profile | Cross-listed concentration choice | `src/components/ConcentrationChoice.tsx` |
 | Admin-driven dialog with page targeting and frequency | Any page | `src/components/PopupManager.tsx` |
 | Step bar with persistent summary tiles | Bidding Planner | `src/pages/BiddingPlanner.tsx` |
-| Threshold-gated stat card with mini histogram | Bidding Pulse | `src/pages/PulseCheck.tsx` |
 
 ## Outside the app
 

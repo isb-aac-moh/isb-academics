@@ -16,7 +16,7 @@ To apply migrations: `supabase db push`, with the CLI linked via `supabase link 
 | Planning | `student_academic_profiles` | A student's background, goals, Flexi picks, exchange points | Own row |
 | Planning | `bid_plan_entries` | Personal bid ledger (intent) | Own rows |
 | Planning | `actual_enrollments` | Courses actually won, points paid, grades (result) | Own rows |
-| Planning | `pulse_check_submissions` | Anonymous bid estimates for Bidding Pulse | Own rows only; aggregates via functions |
+| Planning | `pulse_check_submissions` | Retired: old Bidding Pulse estimates, kept but unread | Own rows only |
 | Content | `resources` | Links for Course Resources | Everyone / admins |
 | Content | `notifications` | Notice Board posts | Everyone / admins |
 | Content | `nav_links` | Admin-managed extra sidebar links | By visibility / admins |
@@ -179,6 +179,8 @@ The Notice Board feed.
 
 ## `pulse_check_submissions`
 
+**Retired 2026-12-21.** The Bidding Pulse page was removed and no one can run its two statistics functions any more (`close_pulse_results`). The table and its rows are kept. What follows describes it as it ran.
+
 Bidding Pulse: a student's voluntary estimate of how many points they'll bid on a course during a live round. Kept apart from `bid_plan_entries`, which is private planning data never shared in any form.
 
 | Column | Type | Notes |
@@ -218,7 +220,7 @@ A batch is one class year on one campus. Added in `20261216050018_cohorts.sql`, 
 | `id` | Slug, e.g. `pgp-2027-mohali` |
 | `class_year`, `campus` | Unique together. Matched against `users.cohort_year` and `users.campus` (spelled `mohali`) |
 | `total_bid_points`, `min_bid`, `reserve_per_credit`, `elective_credits_required` | Co'27: 4,500, 100, 100, 18 (Elective Bidding FAQ) |
-| `live_bidding_terms` | Set from Admin → Overview. Drives the Planner's "Live now", the Your Term step, Bidding Pulse and the Pulse RLS policies |
+| `live_bidding_terms` | Set from Admin → Overview. Drives the Planner's "Live now", the Your Term step and the (retired) Pulse RLS policies |
 | `term_credit_limits` | Min and max elective credits per term, edited in Admin → Overview |
 | `is_active` | Whether the batch is in use |
 | `auto_live_round` | When true, `sync_live_rounds()` (pg_cron `sync-live-rounds`, 00:05 IST daily) sets `live_bidding_terms` to the terms whose bidding window includes today |
@@ -249,7 +251,7 @@ A single-row table (`id boolean primary key`, must be `true`). Nothing reads it 
 
 | Column | Type | Used? | Notes |
 |---|---|---|---|
-| `live_bidding_terms` | text[] | **Yes** | Which terms or Block Weeks are in a live bidding round. Set from Admin → Overview. Drives the Planner's "Live now" grouping, the Your Term step, which sections Bidding Pulse shows, and the Pulse RLS policies. |
+| `live_bidding_terms` | text[] | **Yes** | Which terms or Block Weeks are in a live bidding round. Set from Admin → Overview. Drives the Planner's "Live now" grouping, the Your Term step, and the (retired) Pulse RLS policies. |
 | `term_credit_limits` | jsonb | **Yes** | Min and max elective credits per term, e.g. `{"Term 4": {"min": 3, "max": 4}}`. Seeded from FAQ Q9: Term 4 and 6 3-4, Term 5 and 7 3-5, Block Weeks 0-1. Admin → Overview edits it. The Planner blocks adding a course past a term's max; Bid Budget flags a term under its min. |
 | `updated_at` | timestamptz | | |
 | `pulse_check_cutoff` | timestamptz | No | Obsolete since `20260804131655`. Still present in the table and the TypeScript `AppSettings` type. |
@@ -265,7 +267,7 @@ Admin-authored dialogs, shown by `PopupManager.tsx` (mounted once in `Layout`). 
 | `enabled` | boolean | |
 | `title`, `body` | text | |
 | `icon` | text, nullable | Key into `POPUP_ICONS` (`src/lib/popupIcons.ts`). |
-| `page` | text, default `''` | Route prefix it shows on, e.g. `/tracker`. Empty means every page. Matching is by prefix, so `/term4` also matches `/term4-bidding-qa`. |
+| `page` | text, default `''` | Route prefix it shows on, e.g. `/tracker`. Empty means every page. Matching is by prefix, so `/term4` also matches `/term4-bidding-qa`. (`/term4` itself was removed on 2026-12-21.) |
 | `frequency` | text, check `always` / `session` / `once` | `always` shows on every visit; `session` stays dismissed for the browser tab (sessionStorage); `once` stays dismissed for good (localStorage). Dismissal is stored in the browser, not the database. |
 | `primary_label` | text, default `'Got it'` | |
 | `primary_action` | text, check `dismiss` / `internal` / `external` | What the main button does. |
@@ -277,7 +279,7 @@ Seeded rows: `bidding_reconciliation` (disabled, left over from before the UI ex
 
 ## `nav_links`
 
-Admin-managed extra links, rendered in the sidebar below the fixed primary pages (Learn, Credit Tracker, Bidding Planner, Bidding Pulse, Course Resources, Notice Board, all hardcoded in `Sidebar.tsx`). The sidebar shows at most 4 of these and folds the rest into an "N more in Resources" row.
+Admin-managed extra links, rendered in the sidebar below the fixed primary pages (Learn, Credit Tracker, Bidding Planner, Course Resources, Notice Board, all hardcoded in `Sidebar.tsx`). The sidebar shows at most 4 of these and folds the rest into an "N more in Resources" row.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -404,8 +406,8 @@ can read (the app issues 1-hour signed URLs); admins upload and delete.
 
 | Function | Returns | Access |
 |---|---|---|
-| `pulse_check_results_by_term(p_term)` | Per course: respondent count and min / p25 / median / p75 / max, nulls below 5 respondents | `security definer`; signed-in users |
-| `pulse_check_histogram_by_term(p_term)` | Per course: 5 buckets with start, end, count; only courses with 5+ submissions | `security definer`; signed-in users |
+| `pulse_check_results_by_term(p_term)` | Per course: respondent count and min / p25 / median / p75 / max, nulls below 5 respondents | `security definer`; nobody since 2026-12-21 |
+| `pulse_check_histogram_by_term(p_term)` | Per course: 5 buckets with start, end, count; only courses with 5+ submissions | `security definer`; nobody since 2026-12-21 |
 | `learn_admin_cohort_stats()` | total students, active today, active this week, answered, correct | `security definer`; raises an error unless the caller is admin |
 | `learn_admin_topic_stats()` | `course_code, topic, total, accuracy` | Same |
 | `learn_admin_flagged_questions()` | Questions with 3+ attempts and accuracy under 40% or over 95% | Same |
@@ -464,6 +466,7 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 48. `granted_by_set_null` (2026-12-16) -- deleting an account no longer fails when that person had granted someone a role.
 49. `ops_engine` (2026-12-16) -- `cohort_terms.bidding_opens_on` (Co'27's from the long calendar), `cohorts.auto_live_round`, `sync_live_rounds()` on pg_cron, `ops_due()`, `ops_done` and `mark_ops_done()`; `create_cohort()` also copies bidding open dates.
 50. `drop_share_bid_results` (2026-12-16) -- removes `share_bid_results`. Showing later batches what an earlier one paid was dropped: demand differs every year and it works against closed bidding ([ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about)).
+51. `close_pulse_results` (2026-12-21) -- revokes execute on both Pulse statistics functions from everyone, since the Pulse page was removed. Data and functions stay; nothing is deleted.
 
 Also applied, and not numbered above because they fixed or seeded rather than changed the shape:
 

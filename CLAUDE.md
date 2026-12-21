@@ -1,6 +1,6 @@
 # ISB Academics: working in this repository
 
-The academic home for ISB PGP students: Learn, Credit Tracker, Bidding Planner, Pulse, Term Dossier, Course Resources, Compass, and Admin. Run by the Academic Affairs Council (AAC); built for many batches (cohorts) at once. Start with [README.md](README.md), then [docs/WORKFLOWS.md](docs/WORKFLOWS.md) for recurring jobs and [docs/HANDOVER.md](docs/HANDOVER.md) for ownership.
+The academic home for ISB PGP students: Learn, Credit Tracker, Bidding Planner, Term Dossier, Course Resources, Compass, and Admin. Run by the Academic Affairs Council (AAC); built for many batches (cohorts) at once. Start with [README.md](README.md), then [docs/WORKFLOWS.md](docs/WORKFLOWS.md) for recurring jobs and [docs/HANDOVER.md](docs/HANDOVER.md) for ownership.
 
 ## Commands
 

@@ -65,12 +65,12 @@ What to do in the admin panel when a round opens and closes.
 
 **When the round opens**
 
-6. **Overview tab → Live bidding round:** switch the term on. This opens the Planner's "Live now" section and the Your Term step, and opens Bidding Pulse for that term.
-7. Optionally, **Popups tab:** add a popup pointing students to the Planner, Term Dossier or Bidding Pulse.
+6. **Overview tab → Live bidding round:** switch the term on. This opens the Planner's "Live now" section and the Your Term step.
+7. Optionally, **Popups tab:** add a popup pointing students to the Planner or Term Dossier.
 
 **When the round closes**
 
-8. **Overview tab → Live bidding round:** switch the term off. Bidding Pulse stops accepting and editing submissions for it straight away.
+8. **Overview tab → Live bidding round:** switch the term off. The Planner's "Live now" section closes for it.
 9. Switch off any round-specific popup.
 
 The Credit Tracker's "Did you get these?" prompt appears by itself the day after the term's "Bidding closes" date (Batches → Term dates), or after the term ends if that date is blank. There's nothing to switch on for it.
@@ -128,7 +128,7 @@ Students can't see notices yet; see [below](#notice-board-is-still-in-preview).
 
 ## Nav Links tab (extra sidebar links)
 
-The main sidebar pages (Learn, Credit Tracker, Bidding Planner, Bidding Pulse, Course Resources, Notice Board) are fixed. This tab manages extra links shown below them.
+The main sidebar pages (Learn, Credit Tracker, Bidding Planner, Course Resources, Notice Board) are fixed. This tab manages extra links shown below them.
 
 - **Label, icon, type:** an **External URL** opens in a new tab; an **Internal page** is a path in this app (like `/dossier/term-5`), opens in the same tab and highlights when active.
 - **Visible to:** Everyone, or Admins only (useful for trying a link before the cohort sees it).
@@ -142,7 +142,7 @@ A popup is a dialog shown to students when they open a page.
 
 - **Title and body:** keep the body to a sentence or two.
 - **Icon:** optional, from a set of 10.
-- **Page:** all pages, or one section (Tracker, Planner, Resources, Pulse, Term 4 pages, Learn, Notices). It matches the start of the address, so choosing Planner covers every planner step.
+- **Page:** all pages, or one section (Tracker, Planner, Resources, Term 4 Bidding Q&A, Learn, Notices). It matches the start of the address, so choosing Planner covers every planner step.
 - **Frequency:**
   - **Always:** every time the student opens that page. Use for short campaigns only; it gets annoying fast.
   - **Session:** once until they close the browser tab.
@@ -191,4 +191,6 @@ Opening it to everyone is a small code change:
 
 **It never recommends what to bid, and it never submits anything to Registro.** Every number and course shown is for information. A student's bid plan is a personal notebook, not connected to ISB's bidding system. If someone asks for "just tell me what to pick", that's a deliberate product boundary, not a missing feature.
 
-**It never shows one batch what another batch bid or paid.** Demand changes every year, so last year's prices mislead, and publishing them works against closed bidding. Bidding Pulse is the only bidding signal, and it covers one live round of one batch.
+**It never shows one batch what another batch bid or paid.** Demand changes every year, so last year's prices mislead, and publishing them works against closed bidding. It shows no bidding data from other students at all.
+
+**It shows no scores or ratings while students choose.** No workload or pressure scores, no tiers, and no faculty rating badges, because ASA found they made students drop courses during bidding.

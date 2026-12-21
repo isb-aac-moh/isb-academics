@@ -42,7 +42,7 @@ export type PageVariant = "dashboard" | "planner" | "cards" | "list";
 
 const GRID = "grid gap-3";
 
-/** Four stat tiles, then a few titled blocks: Credit Tracker, Pulse Check and anything unknown. */
+/** Four stat tiles, then a few titled blocks: Credit Tracker and anything unknown. */
 function Dashboard() {
   return (
     <>

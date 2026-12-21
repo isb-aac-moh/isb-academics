@@ -14,9 +14,7 @@ const ADMIN_PREVIEW_PREFIXES = ["/notices"];
 const PAGE_TITLES: [prefix: string, title: string][] = [
   ["/tracker", "Credit Tracker"],
   ["/planner", "Bidding Planner"],
-  ["/pulse-check", "Bidding Pulse"],
   ["/resources", "Course Resources"],
-  ["/term4", "Term 4 Dossier"],
   ["/notices", "Notice Board"],
   ["/admin", "Admin"],
   ["/learn", "Learn"],

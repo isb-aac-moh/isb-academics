@@ -1,6 +1,6 @@
 /**
  * Embeds the standalone "Term 4 Bidding Q&A" HTML tool as-is (public/term4-bidding-qa.html)
- * via iframe — same pattern as TermFourDossier.tsx.
+ * via iframe.
  */
 export default function TermFourBiddingQA() {
   return (
