@@ -287,7 +287,7 @@ function ReconciliationCard({
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 13.5, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink }}>{course?.name ?? "Unknown course"}</p>
-        <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans }}>{entry.term} · You bid {entry.planned_points} pts</p>
+        <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans }}>{entry.term}{entry.is_backup && " · Backup"} · You bid {entry.planned_points} pts</p>
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
         <input

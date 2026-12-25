@@ -11,6 +11,7 @@ export const REQUIRED_CREDITS_PER_AREA = 6;
 export interface SecuredCourseEntry {
   course_id: string | null;
   term: string;
+  is_backup?: boolean;
 }
 
 // Which terms/block weeks are ever biddable, and the order they display in —
@@ -42,15 +43,60 @@ export function isBiddableTerm(term: string) {
   return BIDDABLE_TERM_ORDER.includes(term);
 }
 
+export function isBlockWeek(term: string) {
+  return term.startsWith("Block Week ");
+}
+
+/**
+ * Block week backups (Registro, 25 Dec 2026): one primary and one backup per block week, at most
+ * one allocated. So a backup never counts toward credits, and only the higher of the two bids is
+ * held. The second course added to a block week is its backup.
+ */
+export function addsAsBackup(term: string, bidEntries: SecuredCourseEntry[]): boolean {
+  return isBlockWeek(term) && bidEntries.some((e) => e.term === term && !e.is_backup);
+}
+
+/**
+ * How a planned block week course can change role. "primary" swaps it with the current primary, as
+ * Registro's "Make Primary" does (each bid stays with its course). "backup" is for a week that
+ * holds two ordinary courses, e.g. after ISB moves one into it.
+ */
+export function backupSwitch(entry: BidPlanEntry, bidEntries: BidPlanEntry[]): "primary" | "backup" | null {
+  if (!isBlockWeek(entry.term)) return null;
+  const week = bidEntries.filter((e) => e.term === entry.term);
+  const primaries = week.filter((e) => !e.is_backup);
+  if (entry.is_backup) return primaries.length <= 1 ? "primary" : null;
+  return primaries.length === 2 && week.length === 2 ? "backup" : null;
+}
+
+/** Points a plan holds: every bid, except that a backup adds only what it bids above its block week's primary. */
+export function pointsHeld(bidEntries: BidPlanEntry[]): number {
+  const primaries = bidEntries.filter((e) => !e.is_backup);
+  const sum = (entries: BidPlanEntry[]) => entries.reduce((total, e) => total + e.planned_points, 0);
+  return bidEntries
+    .filter((e) => e.is_backup)
+    .reduce((total, b) => total + Math.max(0, b.planned_points - sum(primaries.filter((e) => e.term === b.term))), sum(primaries));
+}
+
+/** Credits planned in one term, against its min and max. */
+export function creditsInTerm(term: string, bidEntries: SecuredCourseEntry[], courses: Course[]): number {
+  return bidEntries
+    .filter((e) => e.term === term && !e.is_backup)
+    .reduce((sum, e) => sum + Number(courses.find((c) => c.id === e.course_id)?.credits ?? 0), 0);
+}
+
 /**
  * Planned bids whose term has finished but whose outcome hasn't been logged yet
  * (BidPlanEntry.actual_points is null) — the Credit Tracker prompts these first,
  * before falling back to a blank "log a confirmed course" picker, since the plan
  * is usually right and re-typing it is wasted effort. `actual_points = 0` means
  * "resolved, didn't get it"; a real winning bid is always >= the batch's minimum bid.
+ * A backup drops out once its primary was won, since only one course is allocated per block week.
  */
 export function pendingReconciliations(bidEntries: BidPlanEntry[], terms: CohortTerm[], today: Date = new Date()): BidPlanEntry[] {
-  return bidEntries.filter((e) => e.course_id && isBiddableTerm(e.term) && isRoundOver(e.term, terms, today) && e.actual_points === null);
+  const wonPrimary = (term: string) => bidEntries.some((e) => e.term === term && !e.is_backup && (e.actual_points ?? 0) > 0);
+  return bidEntries.filter((e) => e.course_id && isBiddableTerm(e.term) && isRoundOver(e.term, terms, today) && e.actual_points === null
+    && !(e.is_backup && wonPrimary(e.term)));
 }
 
 /** A student's mandatorily-converted Flexi Core courses — the only Flexi picks that count toward credit. */
@@ -94,7 +140,7 @@ export function coursesCountingToward(
       : c.industry_specializations.includes(area as IndustrySpecialization);
 
   const convertedCodes = new Set(convertedFlexiCourses(profile, courses).map((c) => c.code));
-  const plannedCourseIds = new Set(bidEntries.filter((e) => isBiddableTerm(e.term)).map((e) => e.course_id));
+  const plannedCourseIds = new Set(bidEntries.filter((e) => isBiddableTerm(e.term) && !e.is_backup).map((e) => e.course_id));
 
   return courses.filter((c) => matches(c) && (convertedCodes.has(c.code) || plannedCourseIds.has(c.id)));
 }
@@ -105,7 +151,7 @@ export function coursesCountingToward(
 export function totalElectiveCreditsSecured(profile: StudentAcademicProfile, courses: Course[], bidEntries: SecuredCourseEntry[]): number {
   const convertedCredits = convertedFlexiCourses(profile, courses).reduce((sum, c) => sum + Number(c.credits), 0);
   const plannedCredits = bidEntries
-    .filter((e) => isBiddableTerm(e.term))
+    .filter((e) => isBiddableTerm(e.term) && !e.is_backup)
     .reduce((sum, e) => {
       const course = courses.find((c) => c.id === e.course_id);
       return sum + (course && !course.is_core ? Number(course.credits) : 0);

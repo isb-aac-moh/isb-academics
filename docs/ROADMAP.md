@@ -33,6 +33,7 @@ It grew out of one recurring AAC complaint, that students were guessing at elect
 | 2026-12-16 | Removed | The onboarding question asking students to share what they paid with future batches, by Eshan's decision (see below). |
 | 2026-12-21 | Removed before sharing with ASA | Bidding Pulse (page, menus, and students' access to its statistics; the old answers stay in the database), the static Term 4 Dossier with its pressure scores and tiers plus its 16 outline PDFs, and the faculty rating badges on Course Resources cards. |
 | 2026-12-25 | Block Weeks 3 and 4 | Lineup, professors, outlines and grading for all 17 courses, and both opened as the live round for Phase 1 (26 to 28 Dec 2026). |
+| 2026-12-25 | Block week backups | Students can plan one backup course per block week, matching Registro's new rule: no credits, and only the higher of the two bids held. |
 
 The full list of what each tool does today is in [PRODUCT.md](PRODUCT.md).
 
@@ -43,7 +44,6 @@ Candidates, not a committed order. Eshan sets priorities; this is the list to ch
 **Keeping the current year running**
 
 - **Load Term 7.** Its bidding opens on 10 Jan 2027. The lineup page has changed since September, and outlines and grading are missing. `/term-load`, then Admin → Import. Admin → Guide tracks it.
-- **Backup courses in the Planner.** Registro takes one backup per block week from Block Weeks 3 and 4 on. Minimum bid 100 each; only the higher of the two bids is held; the backup's clearing price is charged only if it is allocated. It is considered only if ASA cancels the primary or the primary's waitlist is dissolved in Phase 2, not if the student drops the primary (ASA's guide, linked in Course Resources). The Planner allows one course per block week, so a backup can't be planned.
 - **Launch the Notice Board** when AAC is ready to post ([how](ADMIN_GUIDE.md#notice-board-is-still-in-preview)).
 - **More Learn courses** for later core terms, through the content pipeline (`/learn-content`).
 - **Ratings and Compass after each term:** the Guide brings them up; `/faculty-refresh` and `/compass-moodle` do them.

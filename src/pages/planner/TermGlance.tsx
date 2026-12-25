@@ -20,13 +20,16 @@ interface Props {
 }
 
 export default function TermGlance({ term, entries, courses, profiles }: Props) {
-  const termCourses = entries
-    .filter((e) => e.term === term && e.course_id)
+  const coursesFor = (backup: boolean) => entries
+    .filter((e) => e.term === term && e.course_id && !!e.is_backup === backup)
     .map((e) => courses.find((c) => c.id === e.course_id))
     .filter((c): c is Course => !!c);
-  const plannedIds = new Set(termCourses.map((c) => c.id));
+  // A block week backup is listed and labelled, but the summary describes only what would be taken.
+  const termCourses = coursesFor(false);
+  const backups = coursesFor(true);
+  const plannedIds = new Set([...termCourses, ...backups].map((c) => c.id));
   // Every course offered this term, planned ones first, so students can compare before adding.
-  const rows = [...termCourses, ...courses.filter((c) => c.term === term && !plannedIds.has(c.id))];
+  const rows = [...termCourses, ...backups, ...courses.filter((c) => c.term === term && !plannedIds.has(c.id))];
 
   if (rows.length === 0) return null;
 
@@ -91,7 +94,7 @@ export default function TermGlance({ term, entries, courses, profiles }: Props) 
 
       <div className="space-y-2">
         {rows.map((course) => (
-          <CourseGlanceRow key={course.id} course={course} profile={profiles.get(course.id)} inPlan={plannedIds.has(course.id)} />
+          <CourseGlanceRow key={course.id} course={course} profile={profiles.get(course.id)} planLabel={backups.includes(course) ? "Your backup" : plannedIds.has(course.id) ? "In your plan" : undefined} />
         ))}
       </div>
     </div>
@@ -107,7 +110,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function CourseGlanceRow({ course, profile, inPlan }: { course: Course; profile?: CourseGradingProfile; inPlan: boolean }) {
+function CourseGlanceRow({ course, profile, planLabel }: { course: Course; profile?: CourseGradingProfile; planLabel?: string }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -115,9 +118,9 @@ function CourseGlanceRow({ course, profile, inPlan }: { course: Course; profile?
       <div className="flex items-center justify-between gap-2">
         <p style={{ fontSize: 13, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink }}>
           {course.code} <span style={{ fontWeight: 500, color: COLOR.ink2 }}>· {course.name}</span>
-          {inPlan && (
+          {planLabel && (
             <span style={{ marginLeft: 8, padding: "1px 7px", borderRadius: 8, fontSize: 10, fontWeight: 700, background: COLOR.navyTint, color: COLOR.navyHero }}>
-              In your plan
+              {planLabel}
             </span>
           )}
         </p>
