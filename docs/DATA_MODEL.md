@@ -467,6 +467,7 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 49. `ops_engine` (2026-12-16) -- `cohort_terms.bidding_opens_on` (Co'27's from the long calendar), `cohorts.auto_live_round`, `sync_live_rounds()` on pg_cron, `ops_due()`, `ops_done` and `mark_ops_done()`; `create_cohort()` also copies bidding open dates.
 50. `drop_share_bid_results` (2026-12-16) -- removes `share_bid_results`. Showing later batches what an earlier one paid was dropped: demand differs every year and it works against closed bidding ([ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about)).
 51. `close_pulse_results` (2026-12-21) -- revokes execute on both Pulse statistics functions from everyone, since the Pulse page was removed. Data and functions stay; nothing is deleted.
+52. `drop_low_demand_courses_co27` (2026-12-25) -- disables the 19 Co'27 electives ASA dropped for low demand after Phase 1 bidding (Block Weeks 1 and 2, Terms 4 to 6). Bids, enrolments, outlines and grading profiles stay.
 
 Also applied, and not numbered above because they fixed or seeded rather than changed the shape:
 
