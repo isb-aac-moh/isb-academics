@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePostHog } from "@posthog/react";
 import { Info } from "lucide-react";
 import { COLOR, FONT } from "../../lib/theme";
-import { REQUIRED_CREDITS_PER_AREA, creditsCountingToward, creditsInTerm, addsAsBackup, isBlockWeek, pointsHeld, allCoursesForArea, isLiveNow, isBiddableTerm, BIDDABLE_TERM_ORDER } from "../../lib/creditProgress";
+import { REQUIRED_CREDITS_PER_AREA, creditsCountingToward, creditsInTerm, addsAsBackup, backupSwitch, isBlockWeek, pointsHeld, allCoursesForArea, isLiveNow, isBiddableTerm, BIDDABLE_TERM_ORDER } from "../../lib/creditProgress";
 import ConcentrationChoice from "../../components/ConcentrationChoice";
 import { relevanceTags } from "../../lib/relevance";
 import type { StudentAcademicProfile, Course, GatingCoreCourse, Resource } from "../../types";
@@ -26,10 +26,10 @@ interface Props {
   termCreditLimits: Record<string, { min: number; max: number }>;
   onAdd: (courseId: string, term: string, points: number) => Promise<void>;
   onRemove: (id: string) => void;
-  onMakePrimary: (id: string) => void;
+  onSetBackup: (entry: BidPlanEntry, isBackup: boolean) => void;
 }
 
-export default function StepPlan({ profile, save, courses, gatingCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, onAdd, onRemove, onMakePrimary }: Props) {
+export default function StepPlan({ profile, save, courses, gatingCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, onAdd, onRemove, onSetBackup }: Props) {
   const { byCourse: faculty } = useFaculty();
   // The course profile opens as a side panel over the planner (?course=CODE), the same
   // panel Course Resources uses. Only this component reads the URL; rows get a stable
@@ -102,7 +102,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
           onOpenProfile={openProfile}
           onAdd={onAdd}
           onRemove={onRemove}
-          onMakePrimary={onMakePrimary}
+          onSetBackup={onSetBackup}
         />
       ))}
       <GeneralElectivesCard
@@ -118,7 +118,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
         onOpenProfile={openProfile}
         onAdd={onAdd}
         onRemove={onRemove}
-        onMakePrimary={onMakePrimary}
+        onSetBackup={onSetBackup}
       />
       {openCourse && (
         <CourseDetailModal
@@ -136,13 +136,13 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
 }
 
 function GeneralElectivesCard({
-  courses, profile, save, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
+  courses, profile, save, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onSetBackup,
 }: {
   onOpenProfile: (code: string) => void;
   courses: Course[]; profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   resources: Resource[]; bidEntries: BidPlanEntry[]; pointsAvailable: number; liveBiddingTerms: string[];
   termCreditLimits: Record<string, { min: number; max: number }>; creditsByTerm: Record<string, number>;
-  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
+  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onSetBackup: (entry: BidPlanEntry, isBackup: boolean) => void;
 }) {
   return (
     <div style={{ border: `1px solid ${COLOR.borderLight}`, borderRadius: 12, padding: "18px 20px", background: COLOR.surface }}>
@@ -167,7 +167,7 @@ function GeneralElectivesCard({
         onOpenProfile={onOpenProfile}
         onAdd={onAdd}
         onRemove={onRemove}
-        onMakePrimary={onMakePrimary}
+        onSetBackup={onSetBackup}
       />
 
       {courses.length === 0 && (
@@ -178,13 +178,13 @@ function GeneralElectivesCard({
 }
 
 function AreaCard({
-  area, kind, blocked, profile, save, courses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
+  area, kind, blocked, profile, save, courses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onSetBackup,
 }: {
   area: string; kind: "concentration" | "specialization"; blocked: boolean; onOpenProfile: (code: string) => void;
   profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   courses: Course[]; resources: Resource[]; bidEntries: BidPlanEntry[]; pointsAvailable: number; liveBiddingTerms: string[];
   termCreditLimits: Record<string, { min: number; max: number }>; creditsByTerm: Record<string, number>;
-  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
+  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onSetBackup: (entry: BidPlanEntry, isBackup: boolean) => void;
 }) {
   const credits = creditsCountingToward(area as never, kind, profile, courses, bidEntries);
   const pct = Math.min(100, (credits / REQUIRED_CREDITS_PER_AREA) * 100);
@@ -221,7 +221,7 @@ function AreaCard({
         onOpenProfile={onOpenProfile}
         onAdd={onAdd}
         onRemove={onRemove}
-        onMakePrimary={onMakePrimary}
+        onSetBackup={onSetBackup}
       />
 
       {all.length === 0 && (
@@ -237,13 +237,13 @@ function AreaCard({
  * flat "N more courses" list.
  */
 function CourseListByTerm({
-  courses, profile, save, allCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
+  courses, profile, save, allCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onSetBackup,
 }: {
   onOpenProfile: (code: string) => void;
   courses: Course[]; profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   allCourses: Course[]; resources: Resource[]; bidEntries: BidPlanEntry[]; pointsAvailable: number; liveBiddingTerms: string[];
   termCreditLimits: Record<string, { min: number; max: number }>; creditsByTerm: Record<string, number>;
-  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
+  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onSetBackup: (entry: BidPlanEntry, isBackup: boolean) => void;
 }) {
   const liveNow = courses.filter((c) => isLiveNow(c.term, liveBiddingTerms));
   const laterTerms = TERM_ORDER.filter((term) => !isLiveNow(term, liveBiddingTerms) && courses.some((c) => c.term === term));
@@ -267,14 +267,15 @@ function CourseListByTerm({
         resources={resources}
         entry={entry}
         asBackup={asBackup}
-        backupTaken={asBackup && termEntries.some((e) => e.is_backup)}
+        weekFull={asBackup && termEntries.length > 1}
+        roleSwitch={entry ? backupSwitch(entry, bidEntries) : null}
         pointsAvailable={Math.max(0, pointsAvailable) + alreadyHeld}
         termLimit={termCreditLimits[c.term]}
         creditsInTerm={creditsByTerm[c.term] ?? 0}
         onOpenProfile={onOpenProfile}
         onAdd={(pts) => onAdd(c.id, c.term, pts)}
         onRemove={onRemove}
-        onMakePrimary={onMakePrimary}
+        onSetBackup={onSetBackup}
       />
     );
   }
@@ -306,13 +307,13 @@ function CourseListByTerm({
 }
 
 function CourseRow({
-  course, profile, save, allCourses, resources, entry, asBackup, backupTaken, pointsAvailable, termLimit, creditsInTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
+  course, profile, save, allCourses, resources, entry, asBackup, weekFull, roleSwitch, pointsAvailable, termLimit, creditsInTerm, onOpenProfile, onAdd, onRemove, onSetBackup,
 }: {
   onOpenProfile: (code: string) => void;
   course: Course; profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
-  allCourses: Course[]; resources: Resource[]; entry?: BidPlanEntry; asBackup: boolean; backupTaken: boolean; pointsAvailable: number;
+  allCourses: Course[]; resources: Resource[]; entry?: BidPlanEntry; asBackup: boolean; weekFull: boolean; roleSwitch: "primary" | "backup" | null; pointsAvailable: number;
   termLimit?: { min: number; max: number }; creditsInTerm: number;
-  onAdd: (points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
+  onAdd: (points: number) => Promise<void>; onRemove: (id: string) => void; onSetBackup: (entry: BidPlanEntry, isBackup: boolean) => void;
 }) {
   // Already loaded by the Planner before this step renders, so this reads the cached batch.
   const { minBid, totalBidPoints } = useCohort().cohort ?? { minBid: 0, totalBidPoints: 0 };
@@ -321,7 +322,7 @@ function CourseRow({
   const belowMin = points < minBid;
   const exceedsBudget = points > pointsAvailable;
   const exceedsTermLimit = !asBackup && termLimit !== undefined && creditsInTerm + Number(course.credits) > termLimit.max;
-  const cannotAdd = belowMin || exceedsBudget || exceedsTermLimit || backupTaken || submitting;
+  const cannotAdd = belowMin || exceedsBudget || exceedsTermLimit || weekFull || submitting;
   async function handleAdd() {
     setSubmitting(true);
     try {
@@ -379,9 +380,9 @@ function CourseRow({
         {entry ? (
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
             <span style={{ fontSize: 12, color: COLOR.green, fontWeight: 700, fontFamily: FONT.sans, whiteSpace: "nowrap" }}>✓ {entry.is_backup ? "Your backup" : "In your plan"}</span>
-            {entry.is_backup && !asBackup && (
-              <button onClick={() => onMakePrimary(entry.id)} style={{ fontSize: 12, fontWeight: 700, color: COLOR.navyHero, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                Make primary
+            {roleSwitch && (
+              <button onClick={() => onSetBackup(entry, roleSwitch === "backup")} style={{ fontSize: 12, fontWeight: 700, color: COLOR.navyHero, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+                Make {roleSwitch}
               </button>
             )}
             <button onClick={() => onRemove(entry.id)} style={{ fontSize: 12, color: COLOR.red, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
@@ -408,17 +409,17 @@ function CourseRow({
                 {submitting ? "Adding…" : asBackup ? "Add as backup" : "Add"}
               </button>
             </div>
-            {backupTaken && (
+            {weekFull && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
-                {course.term} already has a primary and a backup.
+                {course.term} already has two courses. The limit is one primary and one backup.
               </p>
             )}
-            {!backupTaken && belowMin && (
+            {!weekFull && belowMin && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
                 The minimum bid is {minBid} points.
               </p>
             )}
-            {!backupTaken && !belowMin && exceedsBudget && (
+            {!weekFull && !belowMin && exceedsBudget && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
                 Only {pointsAvailable} pts left of your {totalBidPoints.toLocaleString()} budget — lower your bid to add this.
               </p>

@@ -59,19 +59,22 @@ export function useBidPlan(userId: string | undefined) {
     if (!error && data) setEntries((prev) => [...prev, data as BidPlanEntry]);
   }
 
-  async function removeEntry(id: string) {
+  async function removeEntry(id: string): Promise<boolean> {
     const { error } = await supabase.from("bid_plan_entries").delete().eq("id", id);
     if (!error) setEntries((prev) => prev.filter((e) => e.id !== id));
+    return !error;
   }
 
-  async function makePrimary(id: string) {
+  async function setBackup(id: string, isBackup: boolean): Promise<boolean> {
     const { data, error } = await supabase
       .from("bid_plan_entries")
-      .update({ is_backup: false })
+      .update({ is_backup: isBackup })
       .eq("id", id)
       .select("*")
       .single();
-    if (!error && data) setEntries((prev) => prev.map((e) => (e.id === id ? (data as BidPlanEntry) : e)));
+    if (error || !data) return false;
+    setEntries((prev) => prev.map((e) => (e.id === id ? (data as BidPlanEntry) : e)));
+    return true;
   }
 
   // Marks a planned entry as reconciled against a real result — 0 means "didn't
@@ -89,5 +92,5 @@ export function useBidPlan(userId: string | undefined) {
 
   const pointsPlanned = pointsHeld(entries);
 
-  return { entries, loading, addEntry, removeEntry, makePrimary, resolveEntry, pointsPlanned };
+  return { entries, loading, addEntry, removeEntry, setBackup, resolveEntry, pointsPlanned };
 }

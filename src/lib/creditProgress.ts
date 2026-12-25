@@ -56,6 +56,19 @@ export function addsAsBackup(term: string, bidEntries: SecuredCourseEntry[]): bo
   return isBlockWeek(term) && bidEntries.some((e) => e.term === term && !e.is_backup);
 }
 
+/**
+ * How a planned block week course can change role. "primary" swaps it with the current primary, as
+ * Registro's "Make Primary" does (each bid stays with its course). "backup" is for a week that
+ * holds two ordinary courses, e.g. after ISB moves one into it.
+ */
+export function backupSwitch(entry: BidPlanEntry, bidEntries: BidPlanEntry[]): "primary" | "backup" | null {
+  if (!isBlockWeek(entry.term)) return null;
+  const week = bidEntries.filter((e) => e.term === entry.term);
+  const primaries = week.filter((e) => !e.is_backup);
+  if (entry.is_backup) return primaries.length <= 1 ? "primary" : null;
+  return primaries.length === 2 && week.length === 2 ? "backup" : null;
+}
+
 /** Points a plan holds: every bid, except that a backup adds only what it bids above its block week's primary. */
 export function pointsHeld(bidEntries: BidPlanEntry[]): number {
   const primaries = bidEntries.filter((e) => !e.is_backup);

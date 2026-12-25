@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addsAsBackup, computeBidBudget, computeGPA, chosenConcentrationFor, creditsCountingToward,
+  addsAsBackup, backupSwitch, computeBidBudget, computeGPA, chosenConcentrationFor, creditsCountingToward,
   creditsInTerm, pendingReconciliations, pointsHeld, totalElectiveCreditsSecured,
 } from "./creditProgress";
 import { getCurrentTermCode, isRoundOver, termSequence, type CohortRules, type CohortTerm } from "./cohort";
@@ -129,6 +129,16 @@ describe("block week backups", () => {
     expect(addsAsBackup("Block Week 4", [primary(300)])).toBe(false);
     expect(addsAsBackup("Block Week 3", [backup(200)])).toBe(false);
     expect(addsAsBackup("Term 4", [bid("1", "c1", "Term 4")])).toBe(false);
+  });
+
+  it("offers a swap on a backup, and 'make backup' only where a week holds two ordinary courses", () => {
+    const second = { ...backup(200), is_backup: false };
+    expect(backupSwitch(backup(200), [primary(300), backup(200)])).toBe("primary");
+    expect(backupSwitch(backup(200), [backup(200)])).toBe("primary");
+    expect(backupSwitch(primary(300), [primary(300), backup(200)])).toBe(null);
+    expect(backupSwitch(primary(300), [primary(300)])).toBe(null);
+    expect(backupSwitch(second, [primary(300), second])).toBe("backup");
+    expect(backupSwitch(bid("1", "c1", "Term 4"), [bid("1", "c1", "Term 4"), bid("2", "c2", "Term 4")])).toBe(null);
   });
 
   it("stops asking about the backup once the student got the primary", () => {

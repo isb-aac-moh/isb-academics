@@ -12,7 +12,7 @@ import { useResources } from "../hooks/useResources";
 import { useAcademicProfile } from "../hooks/useAcademicProfile";
 import { useCohort } from "../hooks/useCohort";
 import NoCohortNotice from "../components/NoCohortNotice";
-import { useBidPlan } from "../hooks/useBidPlan";
+import { useBidPlan, type BidPlanEntry } from "../hooks/useBidPlan";
 import { useCourseGradingProfiles } from "../hooks/useCourseGradingProfiles";
 import { addsAsBackup, computeBidBudget, totalElectiveCreditsSecured } from "../lib/creditProgress";
 import type { User } from "../types";
@@ -38,7 +38,7 @@ export default function BiddingPlanner() {
   const { courses, gatingCourses, loading: coursesLoading } = useCourses();
   const { resources } = useResources();
   const { profile, saveError, save } = useAcademicProfile(user.id);
-  const { entries, addEntry, removeEntry, makePrimary, pointsPlanned } = useBidPlan(user.id);
+  const { entries, addEntry, removeEntry, setBackup, pointsPlanned } = useBidPlan(user.id);
   const { cohort, loading: cohortLoading } = useCohort();
   const { profiles: gradingProfiles } = useCourseGradingProfiles();
 
@@ -70,9 +70,23 @@ export default function BiddingPlanner() {
     await addEntry({ course_id: courseId, term, planned_points: points, is_backup });
   }
 
-  function handleRemoveEntry(id: string) {
+  async function handleSetBackup(entry: BidPlanEntry, isBackup: boolean) {
+    const primary = entries.find((e) => e.term === entry.term && !e.is_backup);
+    // The old backup moves first: the database allows one backup per block week.
+    if (await setBackup(entry.id, isBackup) && !isBackup && primary) await setBackup(primary.id, true);
+  }
+
+  async function handleRemoveEntry(id: string) {
     posthog?.capture("bid_entry_removed", {});
-    removeEntry(id);
+    const removed = entries.find((e) => e.id === id);
+    if (!(await removeEntry(id)) || !removed || removed.is_backup) return;
+    // Never promoted automatically: in Registro, dropping the primary doesn't bring in the backup.
+    const left = entries.filter((e) => e.id !== id && e.term === removed.term);
+    if (left.length !== 1 || !left[0].is_backup) return;
+    const name = courses.find((c) => c.id === left[0].course_id)?.name ?? "Your backup";
+    if (window.confirm(`${name} is still your ${removed.term} backup. Make it your primary?\n\nOK makes it your primary. Cancel keeps it as a backup.`)) {
+      await setBackup(left[0].id, false);
+    }
   }
 
   return (
@@ -149,7 +163,7 @@ export default function BiddingPlanner() {
             termCreditLimits={termCreditLimits}
             onAdd={handleAddEntry}
             onRemove={handleRemoveEntry}
-            onMakePrimary={makePrimary}
+            onSetBackup={handleSetBackup}
           />
         )}
         {step === 3 && <StepGlance courses={courses} bidEntries={entries} gradingProfiles={gradingProfiles} liveBiddingTerms={liveBiddingTerms} />}
@@ -164,7 +178,7 @@ export default function BiddingPlanner() {
             exchangePointsUsed={exchangePointsUsed}
             totalBidPoints={cohort.totalBidPoints}
             termCreditLimits={termCreditLimits}
-            onRemove={removeEntry}
+            onRemove={handleRemoveEntry}
           />
         )}
 
