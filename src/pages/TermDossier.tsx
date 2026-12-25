@@ -43,6 +43,7 @@ function examSummary(p: CourseGradingProfile): string {
   if (p.exam_midterm_count) parts.push(`${p.exam_midterm_count} mid-term`);
   if (p.exam_endterm_count) parts.push(`${p.exam_endterm_count} end-term`);
   if (p.exam_quiz_count) parts.push(`${p.exam_quiz_count} quiz${p.exam_quiz_count > 1 ? "zes" : ""}`);
+  if (!parts.length && p.grade_exam_pct) return "Quizzes, number not stated";
   return parts.length ? parts.join(" · ") : "No exams or quizzes";
 }
 

@@ -467,6 +467,7 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 49. `ops_engine` (2026-12-16) -- `cohort_terms.bidding_opens_on` (Co'27's from the long calendar), `cohorts.auto_live_round`, `sync_live_rounds()` on pg_cron, `ops_due()`, `ops_done` and `mark_ops_done()`; `create_cohort()` also copies bidding open dates.
 50. `drop_share_bid_results` (2026-12-16) -- removes `share_bid_results`. Showing later batches what an earlier one paid was dropped: demand differs every year and it works against closed bidding ([ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about)).
 51. `close_pulse_results` (2026-12-21) -- revokes execute on both Pulse statistics functions from everyone, since the Pulse page was removed. Data and functions stay; nothing is deleted.
+52. `block_weeks_3_4_lineup_and_bidding` (2026-12-25) -- Block Weeks 3 and 4 from ASA's lineup page: MSBP to Block Week 3, MCIS and STGB to Block Week 4 (with the plans that held them), NEXT added, MSTK soft-disabled, professors and nine new faculty profiles, 17 outline links and 17 grading rows, dossier links, ASA's backup-course guide, a popup, and the live round switched from Term 6 to both block weeks.
 
 Also applied, and not numbered above because they fixed or seeded rather than changed the shape:
 
