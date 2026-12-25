@@ -36,6 +36,7 @@ export default function BiddingPlanner() {
   const navigate = useNavigate();
 
   const { courses, gatingCourses, loading: coursesLoading } = useCourses();
+  const { courses: allCourses, loading: allCoursesLoading } = useCourses(true); // names of dropped courses
   const { resources } = useResources();
   const { profile, saveError, save } = useAcademicProfile(user.id);
   const { entries, addEntry, removeEntry, pointsPlanned } = useBidPlan(user.id);
@@ -47,7 +48,7 @@ export default function BiddingPlanner() {
   const step = STEPS.findIndex((s) => s.key === stepKey);
   if (step === -1) return <Navigate to="/planner/background" replace />;
 
-  if (coursesLoading || cohortLoading || !profile) {
+  if (coursesLoading || allCoursesLoading || cohortLoading || !profile) {
     return <PageSkeleton variant="planner" />;
   }
   if (!cohort) return <NoCohortNotice />;
@@ -157,6 +158,7 @@ export default function BiddingPlanner() {
             save={save}
             entries={entries}
             courses={courses}
+            allCourses={allCourses}
             pointsPlanned={pointsPlanned}
             reserved={reserved}
             exchangePointsUsed={exchangePointsUsed}

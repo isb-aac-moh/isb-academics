@@ -25,7 +25,7 @@ import { termSequence } from "../lib/cohort";
 import NoCohortNotice from "../components/NoCohortNotice";
 import {
   REQUIRED_CREDITS_PER_AREA, isBiddableTerm, pendingReconciliations,
-  totalElectiveCreditsSecured, computeBidBudget, creditsCountingToward, computeGPA,
+  totalElectiveCreditsSecured, computeBidBudget, creditsCountingToward, computeGPA, courseLabel,
 } from "../lib/creditProgress";
 import Dropdown, { type DropdownGroup } from "../components/Dropdown";
 import ConcentrationChoice from "../components/ConcentrationChoice";
@@ -38,13 +38,14 @@ const GRADE_GROUPS: DropdownGroup[] = [{ label: "Grade", options: GRADE_OPTIONS.
 export default function CreditTracker() {
   const { user } = useOutletContext<{ user: User }>();
   const { courses, loading: coursesLoading } = useCourses();
+  const { courses: allCourses, loading: allCoursesLoading } = useCourses(true); // names of dropped courses
   const { profile, save } = useAcademicProfile(user.id);
   const { entries: bidEntries, resolveEntry } = useBidPlan(user.id);
   const { entries, addEntry, updateEntry, removeEntry, upsertGrade, pointsPaid } = useActualEnrollments(user.id);
   const { cohort, loading: cohortLoading } = useCohort();
   const posthog = usePostHog();
 
-  if (coursesLoading || cohortLoading || !profile) {
+  if (coursesLoading || allCoursesLoading || cohortLoading || !profile) {
     return <PageSkeleton variant="dashboard" />;
   }
   if (!cohort) return <NoCohortNotice />;
@@ -130,7 +131,7 @@ export default function CreditTracker() {
 
       <main className="px-6 md:px-12 space-y-8" style={{ maxWidth: 1000 }}>
         {pending.length > 0 && (
-          <ReconciliationQueue pending={pending} courses={courses} onResolve={handleResolve} />
+          <ReconciliationQueue pending={pending} allCourses={allCourses} onResolve={handleResolve} />
         )}
 
         {areas.length > 0 && (
@@ -181,6 +182,7 @@ export default function CreditTracker() {
             entries={entries}
             termOrder={termOrder}
             courses={courses}
+            allCourses={allCourses}
             profile={profile}
             save={save}
             onUpdate={updateEntry}
@@ -246,9 +248,9 @@ function StatCard({
 }
 
 function ReconciliationQueue({
-  pending, courses, onResolve,
+  pending, allCourses, onResolve,
 }: {
-  pending: BidPlanEntry[]; courses: Course[];
+  pending: BidPlanEntry[]; allCourses: Course[];
   onResolve: (entry: BidPlanEntry, gotIt: boolean, points: number) => Promise<void>;
 }) {
   return (
@@ -256,7 +258,7 @@ function ReconciliationQueue({
       <SectionLabel>Did you get these?</SectionLabel>
       <div className="space-y-2">
         {pending.map((entry, i) => (
-          <ReconciliationCard key={entry.id} entry={entry} course={courses.find((c) => c.id === entry.course_id)} onResolve={onResolve} delay={i * 40} />
+          <ReconciliationCard key={entry.id} entry={entry} name={courseLabel(entry.course_id, allCourses)} onResolve={onResolve} delay={i * 40} />
         ))}
       </div>
     </div>
@@ -264,9 +266,9 @@ function ReconciliationQueue({
 }
 
 function ReconciliationCard({
-  entry, course, onResolve, delay,
+  entry, name, onResolve, delay,
 }: {
-  entry: BidPlanEntry; course: Course | undefined; onResolve: (entry: BidPlanEntry, gotIt: boolean, points: number) => Promise<void>; delay: number;
+  entry: BidPlanEntry; name: string; onResolve: (entry: BidPlanEntry, gotIt: boolean, points: number) => Promise<void>; delay: number;
 }) {
   const [points, setPoints] = useState(entry.planned_points);
   const [submitting, setSubmitting] = useState<"yes" | "no" | null>(null);
@@ -286,7 +288,7 @@ function ReconciliationCard({
       style={{ animationDelay: `${delay}ms`, padding: "14px 16px", borderRadius: 10, background: COLOR.amberTint, border: `1px solid #F0DBA8` }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 13.5, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink }}>{course?.name ?? "Unknown course"}</p>
+        <p style={{ fontSize: 13.5, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink }}>{name}</p>
         <p style={{ fontSize: 11.5, color: COLOR.ink3, fontFamily: FONT.sans }}>{entry.term} · You bid {entry.planned_points} pts</p>
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">
@@ -468,9 +470,9 @@ function AddEntryForm({
 }
 
 function TermLedger({
-  entries, termOrder, courses, profile, save, onUpdate, onRemove,
+  entries, termOrder, courses, allCourses, profile, save, onUpdate, onRemove,
 }: {
-  entries: ActualEnrollment[]; termOrder: string[]; courses: Course[];
+  entries: ActualEnrollment[]; termOrder: string[]; courses: Course[]; allCourses: Course[];
   profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   onUpdate: (id: string, updates: Partial<Pick<ActualEnrollment, "points_paid" | "grade">>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
@@ -490,7 +492,7 @@ function TermLedger({
         return (
           <TermGroup key={term} term={term} summary={summary}>
             {termEntries.map((e) => (
-              <LedgerRow key={e.id} entry={e} course={courses.find((c) => c.id === e.course_id)} profile={profile} save={save} onUpdate={onUpdate} onRemove={onRemove} />
+              <LedgerRow key={e.id} entry={e} name={courseLabel(e.course_id, allCourses)} course={courses.find((c) => c.id === e.course_id)} profile={profile} save={save} onUpdate={onUpdate} onRemove={onRemove} />
             ))}
           </TermGroup>
         );
@@ -518,9 +520,9 @@ function PointsInput({ value, onSave }: { value: number; onSave: (v: number) => 
 }
 
 function LedgerRow({
-  entry, course, profile, save, onUpdate, onRemove,
+  entry, name, course, profile, save, onUpdate, onRemove,
 }: {
-  entry: ActualEnrollment; course: Course | undefined;
+  entry: ActualEnrollment; name: string; course: Course | undefined;
   profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   onUpdate: (id: string, updates: Partial<Pick<ActualEnrollment, "points_paid" | "grade">>) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
@@ -529,7 +531,7 @@ function LedgerRow({
     <div className="row-enter" style={{ padding: "10px 14px", borderRadius: 9, background: COLOR.surface, border: `1px solid ${COLOR.borderLight}` }}>
       <div className="flex flex-col sm:flex-row sm:items-center gap-2">
       <span style={{ fontSize: 13, fontFamily: FONT.sans, color: COLOR.ink, flex: 1, minWidth: 0 }}>
-        {course?.name ?? "Unknown course"} <span style={{ color: COLOR.ink3 }}>· {course?.credits ?? 0}cr</span>
+        {name} <span style={{ color: COLOR.ink3 }}>· {course?.credits ?? 0}cr</span>
       </span>
       <div className="flex items-center gap-2 flex-shrink-0">
         <PointsInput value={entry.points_paid} onSave={(points_paid) => onUpdate(entry.id, { points_paid })} />

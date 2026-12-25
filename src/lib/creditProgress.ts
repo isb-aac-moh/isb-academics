@@ -42,6 +42,14 @@ export function isBiddableTerm(term: string) {
   return BIDDABLE_TERM_ORDER.includes(term);
 }
 
+/** Name shown for a saved bid or enrolment. `allCourses` includes switched-off ones, so a dropped
+    course keeps its name; credit math still runs on the active list only. */
+export function courseLabel(courseId: string | null, allCourses: Course[]): string {
+  const course = allCourses.find((c) => c.id === courseId);
+  if (!course) return "Unknown course";
+  return course.is_active ? course.name : `${course.name} (dropped)`;
+}
+
 /**
  * Planned bids whose term has finished but whose outcome hasn't been logged yet
  * (BidPlanEntry.actual_points is null) — the Credit Tracker prompts these first,

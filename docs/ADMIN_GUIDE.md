@@ -86,7 +86,7 @@ The Credit Tracker's "Did you get these?" prompt appears by itself the day after
 
 - **Add:** code, name, professor, term, credits, whether it's a Core course, and which concentrations and specializations it counts toward. Tag every one that applies; cross-listed courses get a picker for students automatically.
 - **Edit:** click Edit on a row; it loads into the form. Save updates it.
-- **Disable, never delete.** There's no delete button. Disable hides the course from students everywhere but keeps it and everything attached to it. Enable brings it back. ISB has dropped and then restored courses before.
+- **Disable, never delete.** There's no delete button. Disable takes the course out of students' lists but keeps it and everything attached to it; a student who already bid on it or logged it still sees its name, marked "(dropped)". Enable brings it back. ISB has dropped and then restored courses before.
 - The Term dropdown covers Term 1 to 7 and all four Block Weeks. If one is missing, that's a bug.
 
 ### Grading profile editor
