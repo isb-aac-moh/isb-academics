@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  computeBidBudget, computeGPA, chosenConcentrationFor, courseLabel, creditsCountingToward,
-  pendingReconciliations, totalElectiveCreditsSecured,
+  addsAsBackup, backupSwitch, computeBidBudget, computeGPA, chosenConcentrationFor, courseLabel, creditsCountingToward,
+  creditsInTerm, pendingReconciliations, pointsHeld, totalElectiveCreditsSecured,
 } from "./creditProgress";
 import { getCurrentTermCode, isRoundOver, termSequence, type CohortRules, type CohortTerm } from "./cohort";
 import type { BidPlanEntry } from "../hooks/useBidPlan";
@@ -38,7 +38,7 @@ const COURSES = [
 ];
 
 const bid = (id: string, course_id: string, term: string, actual_points: number | null = null): BidPlanEntry => ({
-  id, user_id: "u", course_id, term, planned_points: 500, actual_points,
+  id, user_id: "u", course_id, term, planned_points: 500, actual_points, is_backup: false,
 });
 
 describe("elective credits", () => {
@@ -94,6 +94,60 @@ describe("reconciliation", () => {
     expect(isRoundOver("Term 5", TERMS, new Date("2026-10-11T12:00:00Z"))).toBe(true);
     expect(isRoundOver("Term 4", TERMS, new Date("2026-10-11T12:00:00Z"))).toBe(false);
     expect(isRoundOver("Term 9", TERMS)).toBe(false);
+  });
+});
+
+describe("block week backups", () => {
+  const BW = [course("b1", "PRIM", "Block Week 3", 1, ["Finance"]), course("b2", "BACK", "Block Week 3", 1, ["Finance"])];
+  const primary = (points: number): BidPlanEntry => ({ ...bid("1", "b1", "Block Week 3"), planned_points: points });
+  const backup = (points: number): BidPlanEntry => ({ ...bid("2", "b2", "Block Week 3"), planned_points: points, is_backup: true });
+
+  it("holds only the higher of the primary and backup bids", () => {
+    expect(pointsHeld([primary(300), backup(200)])).toBe(300);
+    expect(pointsHeld([backup(400), primary(300)])).toBe(400);
+    expect(pointsHeld([backup(200)])).toBe(200);
+  });
+
+  it("pairs a backup only with its own block week, and leaves plans without one as a plain sum", () => {
+    const week4 = { ...primary(500), id: "3", term: "Block Week 4" };
+    expect(pointsHeld([primary(300), backup(200), week4])).toBe(800);
+    expect(pointsHeld([bid("1", "c1", "Term 4"), bid("2", "c2", "Term 4")])).toBe(1000);
+  });
+
+  it("counts no credits for a backup, so the reserve is unchanged by it", () => {
+    const entries = [primary(300), backup(200)];
+    expect(totalElectiveCreditsSecured(profile(), BW, entries)).toBe(1);
+    expect(creditsInTerm("Block Week 3", entries, BW)).toBe(1);
+    expect(creditsCountingToward("Finance", "concentration", profile(), BW, entries)).toBe(1);
+    const budget = computeBidBudget(profile(), BW, entries, pointsHeld(entries), RULES);
+    expect(budget).toMatchObject({ reserved: 1700, pointsAvailable: 4200 });
+  });
+
+  it("adds a course as a backup only when its block week already has a primary", () => {
+    expect(addsAsBackup("Block Week 3", [])).toBe(false);
+    expect(addsAsBackup("Block Week 3", [primary(300)])).toBe(true);
+    expect(addsAsBackup("Block Week 4", [primary(300)])).toBe(false);
+    expect(addsAsBackup("Block Week 3", [backup(200)])).toBe(false);
+    expect(addsAsBackup("Term 4", [bid("1", "c1", "Term 4")])).toBe(false);
+  });
+
+  it("offers a swap on a backup, and 'make backup' only where a week holds two ordinary courses", () => {
+    const second = { ...backup(200), is_backup: false };
+    expect(backupSwitch(backup(200), [primary(300), backup(200)])).toBe("primary");
+    expect(backupSwitch(backup(200), [backup(200)])).toBe("primary");
+    expect(backupSwitch(primary(300), [primary(300), backup(200)])).toBe(null);
+    expect(backupSwitch(primary(300), [primary(300)])).toBe(null);
+    expect(backupSwitch(second, [primary(300), second])).toBe("backup");
+    expect(backupSwitch(bid("1", "c1", "Term 4"), [bid("1", "c1", "Term 4"), bid("2", "c2", "Term 4")])).toBe(null);
+  });
+
+  it("stops asking about the backup once the student got the primary", () => {
+    const terms: CohortTerm[] = [{ term: "Block Week 3", starts_on: "2027-02-01", ends_on: "2027-02-07", bidding_closes_on: "2027-01-05" }];
+    const after = new Date("2027-01-10T12:00:00");
+    const ids = (actual: number | null) => pendingReconciliations([{ ...primary(300), actual_points: actual }, backup(200)], terms, after).map((e) => e.id);
+    expect(ids(null)).toEqual(["1", "2"]);
+    expect(ids(300)).toEqual([]);
+    expect(ids(0)).toEqual(["2"]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { COLOR, FONT } from "../../lib/theme";
 import type { BidPlanEntry } from "../../hooks/useBidPlan";
-import { BIDDABLE_TERM_ORDER, courseLabel } from "../../lib/creditProgress";
+import { BIDDABLE_TERM_ORDER, courseLabel, creditsInTerm, pointsHeld } from "../../lib/creditProgress";
 import type { Course, StudentAcademicProfile } from "../../types";
 
 interface Props {
@@ -64,17 +64,14 @@ export default function StepBudget({ profile, save, entries, courses, allCourses
             const termEntries = entries.filter((e) => e.term === term);
             if (termEntries.length === 0) return null;
             const limit = termCreditLimits[term];
-            const creditsInTerm = termEntries.reduce((sum, e) => {
-              const course = courses.find((c) => c.id === e.course_id);
-              return sum + (course ? Number(course.credits) : 0);
-            }, 0);
-            const underMin = creditsInTerm < limit.min;
+            const credits = creditsInTerm(term, entries, courses);
+            const underMin = credits < limit.min;
             return (
               <div key={term} style={{ border: `1px solid ${COLOR.borderLight}`, borderRadius: 10, padding: "12px 14px", background: COLOR.surface }}>
                 <div className="flex items-center justify-between mb-2">
                   <p style={{ fontSize: 13, fontWeight: 700, fontFamily: FONT.sans, color: COLOR.ink }}>{term}</p>
                   <p style={{ fontSize: 11.5, fontFamily: FONT.sans, color: underMin ? COLOR.red : COLOR.ink3 }}>
-                    {creditsInTerm} credit{creditsInTerm === 1 ? "" : "s"} · ISB requires {limit.min === limit.max ? limit.min : `${limit.min}-${limit.max}`}
+                    {credits} credit{credits === 1 ? "" : "s"} · ISB requires {limit.min === limit.max ? limit.min : `${limit.min}-${limit.max}`}
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -82,13 +79,18 @@ export default function StepBudget({ profile, save, entries, courses, allCourses
                     return (
                       <div key={e.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style={{ padding: "10px 14px", borderRadius: 9, background: COLOR.bgSoft }}>
                         <span style={{ fontSize: 13, fontFamily: FONT.sans, color: COLOR.ink, minWidth: 0 }}>
-                          {courseLabel(e.course_id, allCourses)} <span style={{ color: COLOR.ink3 }}>· {e.planned_points} pts</span>
+                          {courseLabel(e.course_id, allCourses)} <span style={{ color: COLOR.ink3 }}>· {e.planned_points} pts{e.is_backup && " · Backup, no credits"}</span>
                         </span>
                         <button onClick={() => onRemove(e.id)} style={{ fontSize: 12, color: COLOR.red, background: "none", border: "none", cursor: "pointer", flexShrink: 0, textAlign: "left" }}>Remove</button>
                       </div>
                     );
                   })}
                 </div>
+                {termEntries.some((e) => e.is_backup) && (
+                  <p style={{ fontSize: 11.5, fontFamily: FONT.sans, color: COLOR.ink3, marginTop: 8 }}>
+                    Holds {pointsHeld(termEntries)} points: only the higher of the primary and backup bids counts.
+                  </p>
+                )}
               </div>
             );
           })}
