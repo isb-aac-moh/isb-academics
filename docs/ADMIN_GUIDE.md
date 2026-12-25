@@ -79,7 +79,7 @@ The Credit Tracker's "Did you get these?" prompt appears by itself the day after
 
 - **Stat tiles:** courses, resources, notices, and **Missing faculty** (courses whose professor is blank or "TBD"). Click a tile to jump to that section.
 - **Live bidding round:** one chip per term (Term 4 to 7, Block Week 1 to 4). Tap to switch a term on or off. More than one can be live at once.
-- **Term elective credit limits:** min and max elective credits per term, with Save. Defaults come from the Elective Bidding FAQ (Q9): Term 4 and 6 3-4, Term 5 and 7 3-5, Block Weeks up to 1. The Planner won't let a student add a course that pushes a term over its max, and Bid Budget flags a term under its min.
+- **Term elective credit limits:** min and max elective credits per term, with Save. Defaults come from the Elective Bidding FAQ (Q9): Term 4 and 6 3-4, Term 5 and 7 3-5, Block Weeks up to 1. The Planner won't let a student add a course that pushes a term over its max (a block week backup doesn't count toward it), and Bid Budget flags a term under its min.
 - Resource counts by type and the 3 latest notices.
 
 ## Courses tab

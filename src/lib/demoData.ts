@@ -160,11 +160,11 @@ export const DEMO_ACADEMIC_PROFILE: StudentAcademicProfile = {
 // One Term 4 entry left unresolved on purpose, so the Credit Tracker's reconciliation
 // prompt has something to show off.
 export const DEMO_BID_PLAN_ENTRIES: BidPlanEntry[] = [
-  { id: "bp-1", user_id: DEMO_USER_ID, course_id: "c-t4-fin", term: "Term 4", planned_points: 900, actual_points: 950 },
-  { id: "bp-2", user_id: DEMO_USER_ID, course_id: "c-t4-mktg", term: "Term 4", planned_points: 700, actual_points: 620 },
-  { id: "bp-3", user_id: DEMO_USER_ID, course_id: "c-t4-strat", term: "Term 4", planned_points: 500, actual_points: null },
-  { id: "bp-4", user_id: DEMO_USER_ID, course_id: "c-t5-fin1", term: "Term 5", planned_points: 1100, actual_points: null },
-  { id: "bp-5", user_id: DEMO_USER_ID, course_id: "c-t5-itm", term: "Term 5", planned_points: 650, actual_points: null },
+  { id: "bp-1", user_id: DEMO_USER_ID, course_id: "c-t4-fin", term: "Term 4", planned_points: 900, actual_points: 950, is_backup: false },
+  { id: "bp-2", user_id: DEMO_USER_ID, course_id: "c-t4-mktg", term: "Term 4", planned_points: 700, actual_points: 620, is_backup: false },
+  { id: "bp-3", user_id: DEMO_USER_ID, course_id: "c-t4-strat", term: "Term 4", planned_points: 500, actual_points: null, is_backup: false },
+  { id: "bp-4", user_id: DEMO_USER_ID, course_id: "c-t5-fin1", term: "Term 5", planned_points: 1100, actual_points: null, is_backup: false },
+  { id: "bp-5", user_id: DEMO_USER_ID, course_id: "c-t5-itm", term: "Term 5", planned_points: 650, actual_points: null, is_backup: false },
 ];
 
 export const DEMO_ACTUAL_ENROLLMENTS: ActualEnrollment[] = [

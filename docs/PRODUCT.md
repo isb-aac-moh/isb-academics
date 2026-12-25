@@ -31,7 +31,7 @@ The record of what actually happened, kept separate from what a student planned.
 What the student sees, top to bottom:
 
 1. **Four stat cards:** elective credits secured (out of 18), bid points remaining, points paid so far, overall GPA (out of 4.0). A red banner appears if the student has spent into their reserve.
-2. **"Did you get these?"** Once a term's dates have passed, every planned bid for that term that hasn't been resolved shows up here. The student enters what they actually paid and taps "Got it", or taps "Didn't get it".
+2. **"Did you get these?"** Once a term's dates have passed, every planned bid for that term that hasn't been resolved shows up here. The student enters what they actually paid and taps "Got it", or taps "Didn't get it". A block week backup is labelled, and drops off once the student confirms they got the primary.
 3. **Concentration and specialization progress:** credits toward each target, out of the 6 needed.
 4. **Term 1 to 3 grades:** core courses and the student's Flexi Core picks are listed automatically. Picking a grade saves it.
 5. **Log a confirmed course:** add an elective by hand with points paid and an optional grade.
@@ -70,6 +70,7 @@ Specializations: Healthcare, Manufacturing, Public Policy, Infrastructure.
 - **A General Electives card** for courses outside all chosen areas.
 - **Each course row** shows the name, professor, term, credits, links to the outline and overview video, a "Profile" link to a side panel with faculty details and resources, "counts toward" tags, and soft relevance tags ("Matches your role", "Connects to your undergrad", "Builds on a Term 2/3 course you already took").
 - **Adding a course** takes a points amount. It is blocked if the points exceed what's available, or if the term would go over its admin-set maximum credits.
+- **Block week backups** (Registro, 25 Dec 2026): once a block week has a course, its other courses offer "Add as backup", one per block week. A backup counts toward no credits, and the budget holds only the higher of the two bids (300 primary and 200 backup holds 300). If the primary is removed, the backup stays a backup until the student taps "Make primary", because dropping a primary doesn't trigger the backup in Registro either.
 - **Cross-listed courses** (tagged to two or more concentrations) show chips to pick which concentration they count toward. ISB's FAQ Q45 says a course counts toward only one. The default is the first of the student's targets that the course matches.
 
 ### 4. Your Term
@@ -78,14 +79,14 @@ Only shows the terms the admin has marked live. If nothing is live, it says so.
 
 For each live term:
 
-- For courses already in the plan that have a grading profile: total mid-terms, end-terms and quizzes, and the split between individual and group grades.
+- For courses already in the plan that have a grading profile (a block week backup is labelled but left out of these numbers): total mid-terms, end-terms and quizzes, and the split between individual and group grades.
 - Every course in the term, planned ones first, each with a grade-split bar and an expandable "Every detail" section from its outline.
 
 ### 5. Bid Budget
 
 - Total points (4,500), planned so far, and the reserve.
 - Self-reported points already spent on International or Inter-Campus Exchange, which draw from the same pool (FAQ Q4). The full exchange flow is not modelled.
-- One box per term, showing planned credits against ISB's limits (Term 4 and 6: 3 to 4 credits; Term 5 and 7: 3 to 5; Block Weeks: up to 1). Admins can change these limits.
+- One box per term, showing planned credits against ISB's limits (Term 4 and 6: 3 to 4 credits; Term 5 and 7: 3 to 5; Block Weeks: up to 1). Admins can change these limits. A block week with a backup also shows the points the pair holds.
 - "Nothing here is submitted to Registro."
 
 ## Term Dossier (`/dossier/:term`)

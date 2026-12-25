@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supabase";
 import { cached, remember, takeEarly } from "../lib/queryCache";
+import { pointsHeld } from "../lib/creditProgress";
 
 export interface BidPlanEntry {
   id: string;
@@ -9,6 +10,7 @@ export interface BidPlanEntry {
   term: string;
   planned_points: number;
   actual_points: number | null;
+  is_backup: boolean;
 }
 
 // The points rules (total, minimum bid, reserve, credits needed) are per batch: see useCohort.
@@ -45,7 +47,7 @@ export function useBidPlan(userId: string | undefined) {
     if (userId && !loading) remember(bidPlanKey(userId), entries);
   }, [userId, loading, entries]);
 
-  async function addEntry(entry: { course_id: string | null; term: string; planned_points: number }) {
+  async function addEntry(entry: { course_id: string | null; term: string; planned_points: number; is_backup: boolean }) {
     if (!userId) return;
     const alreadyExists = entries.some((e) => e.course_id === entry.course_id && e.term === entry.term);
     if (alreadyExists) return;
@@ -62,6 +64,16 @@ export function useBidPlan(userId: string | undefined) {
     if (!error) setEntries((prev) => prev.filter((e) => e.id !== id));
   }
 
+  async function makePrimary(id: string) {
+    const { data, error } = await supabase
+      .from("bid_plan_entries")
+      .update({ is_backup: false })
+      .eq("id", id)
+      .select("*")
+      .single();
+    if (!error && data) setEntries((prev) => prev.map((e) => (e.id === id ? (data as BidPlanEntry) : e)));
+  }
+
   // Marks a planned entry as reconciled against a real result — 0 means "didn't
   // get it" (a real winning bid is always >= the batch's minimum bid, so 0 is a safe
   // sentinel), a positive number is what was actually paid.
@@ -75,7 +87,7 @@ export function useBidPlan(userId: string | undefined) {
     if (!error && data) setEntries((prev) => prev.map((e) => (e.id === id ? (data as BidPlanEntry) : e)));
   }
 
-  const pointsPlanned = entries.reduce((sum, e) => sum + e.planned_points, 0);
+  const pointsPlanned = pointsHeld(entries);
 
-  return { entries, loading, addEntry, removeEntry, resolveEntry, pointsPlanned };
+  return { entries, loading, addEntry, removeEntry, makePrimary, resolveEntry, pointsPlanned };
 }

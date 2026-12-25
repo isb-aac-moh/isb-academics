@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePostHog } from "@posthog/react";
 import { Info } from "lucide-react";
 import { COLOR, FONT } from "../../lib/theme";
-import { REQUIRED_CREDITS_PER_AREA, creditsCountingToward, allCoursesForArea, isLiveNow, isBiddableTerm, BIDDABLE_TERM_ORDER } from "../../lib/creditProgress";
+import { REQUIRED_CREDITS_PER_AREA, creditsCountingToward, creditsInTerm, addsAsBackup, isBlockWeek, pointsHeld, allCoursesForArea, isLiveNow, isBiddableTerm, BIDDABLE_TERM_ORDER } from "../../lib/creditProgress";
 import ConcentrationChoice from "../../components/ConcentrationChoice";
 import { relevanceTags } from "../../lib/relevance";
 import type { StudentAcademicProfile, Course, GatingCoreCourse, Resource } from "../../types";
@@ -26,9 +26,10 @@ interface Props {
   termCreditLimits: Record<string, { min: number; max: number }>;
   onAdd: (courseId: string, term: string, points: number) => Promise<void>;
   onRemove: (id: string) => void;
+  onMakePrimary: (id: string) => void;
 }
 
-export default function StepPlan({ profile, save, courses, gatingCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, onAdd, onRemove }: Props) {
+export default function StepPlan({ profile, save, courses, gatingCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, onAdd, onRemove, onMakePrimary }: Props) {
   const { byCourse: faculty } = useFaculty();
   // The course profile opens as a side panel over the planner (?course=CODE), the same
   // panel Course Resources uses. Only this component reads the URL; rows get a stable
@@ -47,15 +48,10 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
   }
   // Credits already planned per term, so the picker can block adding a course
   // that would push a term past the admin-set max (StepBudget only warns, doesn't block).
-  const creditsByTerm = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const e of bidEntries) {
-      const course = courses.find((c) => c.id === e.course_id);
-      if (!course) continue;
-      map[e.term] = (map[e.term] ?? 0) + Number(course.credits);
-    }
-    return map;
-  }, [bidEntries, courses]);
+  const creditsByTerm = useMemo(
+    () => Object.fromEntries(TERM_ORDER.map((term) => [term, creditsInTerm(term, bidEntries, courses)])),
+    [bidEntries, courses],
+  );
   const blockedConcentrations = useMemo(() => {
     const failed = new Set(profile.failed_gating_courses);
     return new Set(gatingCourses.filter((g) => failed.has(g.id)).map((g) => g.blocks_concentration));
@@ -83,6 +79,11 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
           ? "Here's where you stand."
           : "You haven't picked a concentration or specialization — browse general electives below, or go back a step to set a goal."}
       </p>
+      {(liveBiddingTerms.some(isBlockWeek) || bidEntries.some((e) => e.is_backup)) && (
+        <p style={{ fontFamily: FONT.sans, fontSize: 12.5, color: COLOR.ink2, lineHeight: 1.6, maxWidth: 720 }}>
+          <strong>Block week backups:</strong> each block week takes one primary and one backup course. Registro considers the backup only if ASA cancels your primary or dissolves its waitlist; dropping the primary yourself doesn't trigger it. Here, a backup adds no credits and your budget holds only the higher of the two bids.
+        </p>
+      )}
       {areas.map((area) => (
         <AreaCard
           key={area.name}
@@ -101,6 +102,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
           onOpenProfile={openProfile}
           onAdd={onAdd}
           onRemove={onRemove}
+          onMakePrimary={onMakePrimary}
         />
       ))}
       <GeneralElectivesCard
@@ -116,6 +118,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
         onOpenProfile={openProfile}
         onAdd={onAdd}
         onRemove={onRemove}
+        onMakePrimary={onMakePrimary}
       />
       {openCourse && (
         <CourseDetailModal
@@ -133,16 +136,14 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
 }
 
 function GeneralElectivesCard({
-  courses, profile, save, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove,
+  courses, profile, save, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
 }: {
   onOpenProfile: (code: string) => void;
   courses: Course[]; profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   resources: Resource[]; bidEntries: BidPlanEntry[]; pointsAvailable: number; liveBiddingTerms: string[];
   termCreditLimits: Record<string, { min: number; max: number }>; creditsByTerm: Record<string, number>;
-  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void;
+  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
 }) {
-  const entryIdByCourseId = new Map(bidEntries.filter((e) => e.course_id).map((e) => [e.course_id as string, e.id]));
-
   return (
     <div style={{ border: `1px solid ${COLOR.borderLight}`, borderRadius: 12, padding: "18px 20px", background: COLOR.surface }}>
       <div className="mb-4">
@@ -158,7 +159,7 @@ function GeneralElectivesCard({
         save={save}
         allCourses={courses}
         resources={resources}
-        entryIdByCourseId={entryIdByCourseId}
+        bidEntries={bidEntries}
         pointsAvailable={pointsAvailable}
         liveBiddingTerms={liveBiddingTerms}
         termCreditLimits={termCreditLimits}
@@ -166,6 +167,7 @@ function GeneralElectivesCard({
         onOpenProfile={onOpenProfile}
         onAdd={onAdd}
         onRemove={onRemove}
+        onMakePrimary={onMakePrimary}
       />
 
       {courses.length === 0 && (
@@ -176,20 +178,16 @@ function GeneralElectivesCard({
 }
 
 function AreaCard({
-  area, kind, blocked, profile, save, courses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove,
+  area, kind, blocked, profile, save, courses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
 }: {
   area: string; kind: "concentration" | "specialization"; blocked: boolean; onOpenProfile: (code: string) => void;
   profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
   courses: Course[]; resources: Resource[]; bidEntries: BidPlanEntry[]; pointsAvailable: number; liveBiddingTerms: string[];
   termCreditLimits: Record<string, { min: number; max: number }>; creditsByTerm: Record<string, number>;
-  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void;
+  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
 }) {
   const credits = creditsCountingToward(area as never, kind, profile, courses, bidEntries);
   const pct = Math.min(100, (credits / REQUIRED_CREDITS_PER_AREA) * 100);
-  // Whether a course is already in the plan is independent of which single concentration
-  // it's currently credited toward — a cross-listed course stays "in your plan" on both
-  // area cards so the picker to reassign it is always reachable, not just from the winning side.
-  const entryIdByCourseId = new Map(bidEntries.filter((e) => e.course_id).map((e) => [e.course_id as string, e.id]));
   // Bidding only exists from Term 4 onward — Flexi Core (Term 2/3) is never bid on
   // (tracked separately in "Your Background") and core courses aren't electives.
   const all = allCoursesForArea(area as never, kind, courses).filter((c) => isBiddableTerm(c.term));
@@ -215,7 +213,7 @@ function AreaCard({
         save={save}
         allCourses={courses}
         resources={resources}
-        entryIdByCourseId={entryIdByCourseId}
+        bidEntries={bidEntries}
         pointsAvailable={pointsAvailable}
         liveBiddingTerms={liveBiddingTerms}
         termCreditLimits={termCreditLimits}
@@ -223,6 +221,7 @@ function AreaCard({
         onOpenProfile={onOpenProfile}
         onAdd={onAdd}
         onRemove={onRemove}
+        onMakePrimary={onMakePrimary}
       />
 
       {all.length === 0 && (
@@ -238,19 +237,26 @@ function AreaCard({
  * flat "N more courses" list.
  */
 function CourseListByTerm({
-  courses, profile, save, allCourses, resources, entryIdByCourseId, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove,
+  courses, profile, save, allCourses, resources, bidEntries, pointsAvailable, liveBiddingTerms, termCreditLimits, creditsByTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
 }: {
   onOpenProfile: (code: string) => void;
   courses: Course[]; profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
-  allCourses: Course[]; resources: Resource[]; entryIdByCourseId: Map<string, string>; pointsAvailable: number; liveBiddingTerms: string[];
+  allCourses: Course[]; resources: Resource[]; bidEntries: BidPlanEntry[]; pointsAvailable: number; liveBiddingTerms: string[];
   termCreditLimits: Record<string, { min: number; max: number }>; creditsByTerm: Record<string, number>;
-  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void;
+  onAdd: (courseId: string, term: string, points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
 }) {
   const liveNow = courses.filter((c) => isLiveNow(c.term, liveBiddingTerms));
   const laterTerms = TERM_ORDER.filter((term) => !isLiveNow(term, liveBiddingTerms) && courses.some((c) => c.term === term));
 
   function rowFor(c: Course) {
-    const entryId = entryIdByCourseId.get(c.id);
+    // Whether a course is already in the plan is independent of which single concentration
+    // it's currently credited toward — a cross-listed course stays "in your plan" on both
+    // area cards so the picker to reassign it is always reachable, not just from the winning side.
+    const entry = bidEntries.find((e) => e.course_id === c.id);
+    const termEntries = bidEntries.filter((e) => e.term === c.term);
+    const asBackup = addsAsBackup(c.term, bidEntries);
+    // Only the higher of a block week's two bids is held, so what one already holds covers the other.
+    const alreadyHeld = asBackup || termEntries.some((e) => e.is_backup) ? pointsHeld(termEntries) : 0;
     return (
       <CourseRow
         key={c.id}
@@ -259,13 +265,16 @@ function CourseListByTerm({
         save={save}
         allCourses={allCourses}
         resources={resources}
-        alreadyAdded={entryId !== undefined}
-        pointsAvailable={pointsAvailable}
+        entry={entry}
+        asBackup={asBackup}
+        backupTaken={asBackup && termEntries.some((e) => e.is_backup)}
+        pointsAvailable={Math.max(0, pointsAvailable) + alreadyHeld}
         termLimit={termCreditLimits[c.term]}
         creditsInTerm={creditsByTerm[c.term] ?? 0}
         onOpenProfile={onOpenProfile}
         onAdd={(pts) => onAdd(c.id, c.term, pts)}
-        onRemove={entryId ? () => onRemove(entryId) : undefined}
+        onRemove={onRemove}
+        onMakePrimary={onMakePrimary}
       />
     );
   }
@@ -297,13 +306,13 @@ function CourseListByTerm({
 }
 
 function CourseRow({
-  course, profile, save, allCourses, resources, alreadyAdded, pointsAvailable, termLimit, creditsInTerm, onOpenProfile, onAdd, onRemove,
+  course, profile, save, allCourses, resources, entry, asBackup, backupTaken, pointsAvailable, termLimit, creditsInTerm, onOpenProfile, onAdd, onRemove, onMakePrimary,
 }: {
   onOpenProfile: (code: string) => void;
   course: Course; profile: StudentAcademicProfile; save: (updates: Partial<StudentAcademicProfile>) => void;
-  allCourses: Course[]; resources: Resource[]; alreadyAdded: boolean; pointsAvailable: number;
+  allCourses: Course[]; resources: Resource[]; entry?: BidPlanEntry; asBackup: boolean; backupTaken: boolean; pointsAvailable: number;
   termLimit?: { min: number; max: number }; creditsInTerm: number;
-  onAdd: (points: number) => Promise<void>; onRemove?: () => void;
+  onAdd: (points: number) => Promise<void>; onRemove: (id: string) => void; onMakePrimary: (id: string) => void;
 }) {
   // Already loaded by the Planner before this step renders, so this reads the cached batch.
   const { minBid, totalBidPoints } = useCohort().cohort ?? { minBid: 0, totalBidPoints: 0 };
@@ -311,7 +320,8 @@ function CourseRow({
   const [submitting, setSubmitting] = useState(false);
   const belowMin = points < minBid;
   const exceedsBudget = points > pointsAvailable;
-  const exceedsTermLimit = termLimit !== undefined && creditsInTerm + Number(course.credits) > termLimit.max;
+  const exceedsTermLimit = !asBackup && termLimit !== undefined && creditsInTerm + Number(course.credits) > termLimit.max;
+  const cannotAdd = belowMin || exceedsBudget || exceedsTermLimit || backupTaken || submitting;
   async function handleAdd() {
     setSubmitting(true);
     try {
@@ -366,14 +376,17 @@ function CourseRow({
             ))}
           </p>
         </div>
-        {alreadyAdded ? (
+        {entry ? (
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            <span style={{ fontSize: 12, color: COLOR.green, fontWeight: 700, fontFamily: FONT.sans, whiteSpace: "nowrap" }}>✓ In your plan</span>
-            {onRemove && (
-              <button onClick={onRemove} style={{ fontSize: 12, color: COLOR.red, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                Remove
+            <span style={{ fontSize: 12, color: COLOR.green, fontWeight: 700, fontFamily: FONT.sans, whiteSpace: "nowrap" }}>✓ {entry.is_backup ? "Your backup" : "In your plan"}</span>
+            {entry.is_backup && !asBackup && (
+              <button onClick={() => onMakePrimary(entry.id)} style={{ fontSize: 12, fontWeight: 700, color: COLOR.navyHero, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+                Make primary
               </button>
             )}
+            <button onClick={() => onRemove(entry.id)} style={{ fontSize: 12, color: COLOR.red, background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+              Remove
+            </button>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
@@ -384,23 +397,28 @@ function CourseRow({
               />
               <button
                 onClick={handleAdd}
-                disabled={belowMin || exceedsBudget || exceedsTermLimit || submitting}
+                disabled={cannotAdd}
                 style={{
                   padding: "6px 11px", borderRadius: 7, border: "none", fontSize: 12, fontWeight: 700, fontFamily: FONT.sans,
-                  background: belowMin || exceedsBudget || exceedsTermLimit || submitting ? COLOR.border : COLOR.navyHero,
-                  color: belowMin || exceedsBudget || exceedsTermLimit || submitting ? COLOR.ink3 : "#fff",
-                  cursor: belowMin || exceedsBudget || exceedsTermLimit || submitting ? "not-allowed" : "pointer",
+                  background: cannotAdd ? COLOR.border : COLOR.navyHero,
+                  color: cannotAdd ? COLOR.ink3 : "#fff",
+                  cursor: cannotAdd ? "not-allowed" : "pointer",
                 }}
               >
-                {submitting ? "Adding…" : "Add"}
+                {submitting ? "Adding…" : asBackup ? "Add as backup" : "Add"}
               </button>
             </div>
-            {belowMin && (
+            {backupTaken && (
+              <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
+                {course.term} already has a primary and a backup.
+              </p>
+            )}
+            {!backupTaken && belowMin && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
                 The minimum bid is {minBid} points.
               </p>
             )}
-            {!belowMin && exceedsBudget && (
+            {!backupTaken && !belowMin && exceedsBudget && (
               <p style={{ fontSize: 10.5, color: COLOR.red, fontFamily: FONT.sans, textAlign: "right", maxWidth: 160 }}>
                 Only {pointsAvailable} pts left of your {totalBidPoints.toLocaleString()} budget — lower your bid to add this.
               </p>

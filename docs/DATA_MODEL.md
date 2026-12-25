@@ -127,6 +127,7 @@ The student's own bid-points ledger — never submitted anywhere, purely a perso
 | `term` | text | Denormalized copy of the course's term at time of adding — not re-derived live. |
 | `planned_points` | integer | |
 | `actual_points` | integer, nullable | `null` = unresolved. Written by the Credit Tracker's reconciliation queue (`resolveEntry` in `useBidPlan.ts`) once a term's bidding round has ended (per the batch's `cohort_terms` dates): a positive number is what was actually paid, `0` is the sentinel for "resolved, didn't get it" (a real winning bid is always ≥ the batch's minimum bid). See `pendingReconciliations()` in `lib/creditProgress.ts`. |
+| `is_backup` | boolean, default `false` | The student's backup for a block week. A check allows it only where `term` starts with `Block Week`, and a unique index allows one per student per block week. Counts toward no credits; `pointsHeld()` in `lib/creditProgress.ts` counts only the higher of the primary and backup bids. |
 
 Credit math (`lib/creditProgress.ts`) sums real `courses.credits` for both planned bid entries and the mandatorily-converted Flexi elective (`totalElectiveCreditsSecured`) — the earlier "1 entry = 1 credit" approximation was corrected once it became clear it fed directly into the bid-points reserve rule (`computeBidBudget`).
 
@@ -467,6 +468,7 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 49. `ops_engine` (2026-12-16) -- `cohort_terms.bidding_opens_on` (Co'27's from the long calendar), `cohorts.auto_live_round`, `sync_live_rounds()` on pg_cron, `ops_due()`, `ops_done` and `mark_ops_done()`; `create_cohort()` also copies bidding open dates.
 50. `drop_share_bid_results` (2026-12-16) -- removes `share_bid_results`. Showing later batches what an earlier one paid was dropped: demand differs every year and it works against closed bidding ([ROADMAP.md](ROADMAP.md#decisions-worth-knowing-about)).
 51. `close_pulse_results` (2026-12-21) -- revokes execute on both Pulse statistics functions from everyone, since the Pulse page was removed. Data and functions stay; nothing is deleted.
+52. `backup_courses` (2026-12-25) -- `bid_plan_entries.is_backup`, only in block weeks and at most one per student per block week. Existing rows are all primaries.
 
 Also applied, and not numbered above because they fixed or seeded rather than changed the shape:
 

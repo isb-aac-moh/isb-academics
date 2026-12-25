@@ -14,7 +14,7 @@ import { useCohort } from "../hooks/useCohort";
 import NoCohortNotice from "../components/NoCohortNotice";
 import { useBidPlan } from "../hooks/useBidPlan";
 import { useCourseGradingProfiles } from "../hooks/useCourseGradingProfiles";
-import { computeBidBudget, totalElectiveCreditsSecured } from "../lib/creditProgress";
+import { addsAsBackup, computeBidBudget, totalElectiveCreditsSecured } from "../lib/creditProgress";
 import type { User } from "../types";
 import StepBackground from "./planner/StepBackground";
 import StepGoals from "./planner/StepGoals";
@@ -38,7 +38,7 @@ export default function BiddingPlanner() {
   const { courses, gatingCourses, loading: coursesLoading } = useCourses();
   const { resources } = useResources();
   const { profile, saveError, save } = useAcademicProfile(user.id);
-  const { entries, addEntry, removeEntry, pointsPlanned } = useBidPlan(user.id);
+  const { entries, addEntry, removeEntry, makePrimary, pointsPlanned } = useBidPlan(user.id);
   const { cohort, loading: cohortLoading } = useCohort();
   const { profiles: gradingProfiles } = useCourseGradingProfiles();
 
@@ -65,8 +65,9 @@ export default function BiddingPlanner() {
 
   async function handleAddEntry(courseId: string, term: string, points: number): Promise<void> {
     const course = courses.find((c) => c.id === courseId);
-    posthog?.capture("bid_entry_added", { term, planned_points: points, course_code: course?.code });
-    await addEntry({ course_id: courseId, term, planned_points: points });
+    const is_backup = addsAsBackup(term, entries);
+    posthog?.capture("bid_entry_added", { term, planned_points: points, course_code: course?.code, is_backup });
+    await addEntry({ course_id: courseId, term, planned_points: points, is_backup });
   }
 
   function handleRemoveEntry(id: string) {
@@ -148,6 +149,7 @@ export default function BiddingPlanner() {
             termCreditLimits={termCreditLimits}
             onAdd={handleAddEntry}
             onRemove={handleRemoveEntry}
+            onMakePrimary={makePrimary}
           />
         )}
         {step === 3 && <StepGlance courses={courses} bidEntries={entries} gradingProfiles={gradingProfiles} liveBiddingTerms={liveBiddingTerms} />}

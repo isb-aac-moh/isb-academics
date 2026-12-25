@@ -32,6 +32,7 @@ It grew out of one recurring AAC complaint, that students were guessing at elect
 | 2026-12-16 | Handover and workflows (PR #85) | Fixes students could hit (core courses as electives, minimum bid, closed concentrations, Pulse edit limit), professors linked to faculty profiles on import, Flexi Core per batch. The `ops_due()` planner, Admin → Guide, automatic bidding rounds, Import → Term dates, Claude workflow skills, a weekly scheduled check, test copy and backup scripts, a keep-awake check, and the handover and workflow docs. |
 | 2026-12-16 | Removed | The onboarding question asking students to share what they paid with future batches, by Eshan's decision (see below). |
 | 2026-12-21 | Removed before sharing with ASA | Bidding Pulse (page, menus, and students' access to its statistics; the old answers stay in the database), the static Term 4 Dossier with its pressure scores and tiers plus its 16 outline PDFs, and the faculty rating badges on Course Resources cards. |
+| 2026-12-25 | Block week backups | Students can plan one backup course per block week, matching Registro's new rule: no credits, and only the higher of the two bids held. |
 
 The full list of what each tool does today is in [PRODUCT.md](PRODUCT.md).
 
