@@ -101,7 +101,7 @@ src/
     ConcentrationChoice.tsx, Dropdown.tsx
   pages/                One file per top-level page
     CreditTracker, BiddingPlanner, CourseResources,
-    TermDossier, TermFourBiddingQA, NoticeBoard,
+    TermDossier, RegistroGuide, TermFourBiddingQA, NoticeBoard,
     AdminPage, Login, Onboarding, OAuthConsent
     planner/              The five planner steps + TermGlance
     admin/                Guide (and its playbooks), Coming up, Batches, Term setup, Import and Team
@@ -151,6 +151,7 @@ While there is no user, `App.tsx` renders `<Login />` for any path without chang
 /resources                 Course Resources (?q, term, kind, type, course, view)
 /dossier/:term             Term Dossier; term as a slug, e.g. term-5
 /term5                     → /dossier/term-5
+/registro-guide            How to bid in Registro (?step=1 to 9)
 /term4-bidding-qa          Term 4 Bidding Q&A (iframe of public/term4-bidding-qa.html)
 /learn/*                   Learn section (its own nested routes, see LEARN.md)
 /notices                   Notice Board               [admin only]

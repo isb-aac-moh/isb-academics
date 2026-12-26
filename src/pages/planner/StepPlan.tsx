@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { usePostHog } from "@posthog/react";
 import { Info } from "lucide-react";
 import { COLOR, FONT } from "../../lib/theme";
@@ -81,7 +81,7 @@ export default function StepPlan({ profile, save, courses, gatingCourses, resour
       </p>
       {(liveBiddingTerms.some(isBlockWeek) || bidEntries.some((e) => e.is_backup)) && (
         <p style={{ fontFamily: FONT.sans, fontSize: 12.5, color: COLOR.ink2, lineHeight: 1.6, maxWidth: 720 }}>
-          <strong>Block week backups:</strong> each block week takes one primary and one backup course. Registro considers the backup only if ASA cancels your primary or dissolves its waitlist; dropping the primary yourself doesn't trigger it. Here, a backup adds no credits and your budget holds only the higher of the two bids.
+          <strong>Block week backups:</strong> each block week takes one primary and one backup course. Registro considers the backup only if ASA cancels your primary or dissolves its waitlist; dropping the primary yourself doesn't trigger it. Here, a backup adds no credits and your budget holds only the higher of the two bids. <Link to="/registro-guide" style={{ color: COLOR.navy, fontWeight: 700, textDecoration: "underline" }}>See how to add both in Registro</Link>
         </p>
       )}
       {areas.map((area) => (
