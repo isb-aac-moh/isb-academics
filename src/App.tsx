@@ -23,6 +23,7 @@ const CreditTracker = lazyWithReload(() => import("./pages/CreditTracker"));
 const AdminPage = lazyWithReload(() => import("./pages/AdminPage"));
 const CourseResources = lazyWithReload(() => import("./pages/CourseResources"));
 const TermFourBiddingQA = lazyWithReload(() => import("./pages/TermFourBiddingQA"));
+const RegistroGuide = lazyWithReload(() => import("./pages/RegistroGuide"));
 const TermDossier = lazyWithReload(() => import("./pages/TermDossier"));
 const NoticeBoard = lazyWithReload(() => import("./pages/NoticeBoard"));
 const CompassSection = lazyWithReload(() => import("./compass/CompassSection"));
@@ -86,6 +87,7 @@ export default function App() {
         <Route path="/tracker" element={<CreditTracker />} />
         <Route path="/resources" element={<CourseResources />} />
         <Route path="/term4-bidding-qa" element={<TermFourBiddingQA />} />
+        <Route path="/registro-guide" element={<RegistroGuide />} />
 
         {/* One page per term, driven by course_grading_profiles — a new term needs a
             seed, not a route. /term5 is the guessable URL students will type. */}
