@@ -107,7 +107,7 @@ The Dossier and Your Term describe courses and do not rank them. There is no wor
 
 Nine short steps for bidding on a block week in Registro, including the backup course. Press Play to watch it through in about a minute, or go one step at a time; `?step=5` opens on a step. The part that matters is lit and the rest of the screen dims. With reduced motion on, each step shows its last frame. Below it: what each status means after Phase 1, and the drop and Phase 4 rules. Linked from the Planner's Plan and Bid Budget steps.
 
-The screens are a simplified redraw of Registro as it looked on 2026-12-26, with made-up courses and points, so no student's bids appear and nothing suggests what to bid on. It places no bids. If ASA changes Registro's screens or the backup rules, update `STEPS`, `OUTCOMES` and `RULES` in `src/pages/RegistroGuide.tsx`.
+The screens are real ones from 2026-12-26, kept in `public/registro-guide/`, which anyone can open without signing in. The student's name, ID, tiebreaker and points totals are painted over in the files themselves; do the same before adding a new one. The courses and 100-point bids in them are examples, labelled as such under the guide. It places no bids. If ASA changes Registro's screens or the backup rules, replace the screenshots and update `STEPS`, `OUTCOMES` and `RULES` in `src/pages/RegistroGuide.tsx`.
 
 ### Term 4 Bidding Q&A (`/term4-bidding-qa`)
 
