@@ -1,115 +1,135 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, CircleCheck, MousePointer2, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, MousePointer2, Pause, Play } from "lucide-react";
 import { usePrefersReducedMotion } from "../learn/lib/motion";
 import { COLOR, FONT } from "../lib/theme";
 
 /**
- * A playable walkthrough of block week bidding in Registro, backup course included. The screens are
- * a simplified redraw of Registro as it looked on 26 Dec 2026 (block weeks 3 and 4, Phase 1), with
- * made-up courses, so no student's bids appear and nothing suggests what to bid on. Rules come from
- * Registro's email of 25 Dec 2026 and ASA's guide of 23 Dec 2026.
+ * A playable walkthrough of block week bidding in Registro, backup course included, on real Registro
+ * screens (block weeks 3 and 4, Phase 1, 26 Dec 2026) from public/registro-guide. The student's name,
+ * ID, tiebreaker and points totals are painted over in the files: do the same to any new screenshot.
+ * Rules come from Registro's email of 25 Dec 2026 and ASA's guide of 23 Dec 2026.
  */
 const ASA_GUIDE_URL = "https://isbhydmoh.sharepoint.com/sites/CourseDetails/Shared%20Documents/General/PGP_Mohali/2026-2027/Presentation%20on%20Electives/Bidding%20Info%20Session/Block_Week_Presentation.pdf";
 
-interface Dialog { kind: "primary" | "backup" | "swap"; points?: string; ticked?: boolean }
-interface Screen { page: "rounds" | "bidding"; primary?: boolean; backup?: boolean; swapped?: boolean; dialog?: Dialog }
-/** One moment within a step: what's on screen, where the pointer is, and for how long. */
-interface Frame { ms: number; screen: Screen; target?: string; click?: boolean }
+/** Every screenshot is this size, and every position below is in its pixels. */
+const SHOT_W = 2000;
+const SHOT_H = 1048;
+
+type View = [x: number, y: number, width: number];
+/** One moment within a step: which screen, the part that's lit, where the pointer is, and for how long. */
+interface Frame {
+  ms: number;
+  shot: string;
+  lit: [x: number, y: number, width: number, height: number];
+  at?: [x: number, y: number];
+  click?: boolean;
+  /** The part of the screen in view: twice as wide as tall on a laptop, square on a phone. */
+  wide: View;
+  phone: View;
+}
 interface Step { title: string; text: string; frames: Frame[] }
 
-const ROUNDS: Screen = { page: "rounds" };
-const EMPTY: Screen = { page: "bidding" };
-const PRIMARY_IN: Screen = { page: "bidding", primary: true };
-const BOTH_IN: Screen = { page: "bidding", primary: true, backup: true };
-const SWAPPED: Screen = { ...BOTH_IN, swapped: true };
-const withDialog = (screen: Screen, dialog: Dialog): Screen => ({ ...screen, dialog });
+const WHOLE: View = [0, 0, 2000];
+const PAGE: View = [380, 88, 1620];
+const POPUP: View = [190, 130, 1640];
+
+const ROUND = { shot: "rounds", lit: [402, 462, 1576, 58], wide: WHOLE } satisfies Partial<Frame>;
+const ADD = { shot: "add", lit: [1764, 530, 162, 518], wide: PAGE, phone: [1370, 400, 620] } satisfies Partial<Frame>;
+const ADD_BACKUP = { shot: "add-backup", lit: [438, 582, 1488, 76], wide: PAGE } satisfies Partial<Frame>;
+const MAKE_PRIMARY = { shot: "both", lit: [436, 410, 1490, 130], at: [1762, 473], wide: PAGE, phone: [1290, 230, 640] } satisfies Partial<Frame>;
 
 const STEPS: Step[] = [
   {
     title: "Open your block week",
     text: "In Registro, go to Registrations, then Elective Bidding. Click View Round next to your block week. The purple Backup Bidding tag is only a label.",
     frames: [
-      { ms: 2500, screen: ROUNDS },
-      { ms: 3500, screen: ROUNDS, target: "round-a" },
-      { ms: 1200, screen: ROUNDS, target: "round-a", click: true },
+      { ms: 2500, shot: "rounds", lit: [4, 262, 372, 42], at: [160, 284], wide: WHOLE, phone: [0, 60, 600] },
+      { ms: 2500, ...ROUND, phone: [390, 340, 620] },
+      { ms: 1500, ...ROUND, at: [1900, 491], phone: [1370, 340, 620] },
+      { ms: 1200, ...ROUND, at: [1900, 491], click: true, phone: [1370, 340, 620] },
     ],
   },
   {
     title: "Add your primary course",
-    text: "Click Add Course next to your first choice. The first course you add becomes your primary. There's no backup button yet: it appears after this.",
+    text: "Scroll down to Available Elective Courses and click Add Course next to your first choice. The first course you add becomes your primary. There's no backup button yet: it appears after this.",
     frames: [
-      { ms: 2000, screen: EMPTY },
-      { ms: 3800, screen: EMPTY, target: "add-first" },
-      { ms: 1200, screen: EMPTY, target: "add-first", click: true },
+      { ms: 3000, shot: "add", lit: [438, 356, 1488, 692], wide: PAGE, phone: [430, 340, 620] },
+      { ms: 4000, ...ADD },
     ],
   },
   {
     title: "Enter your bid",
-    text: "Type your points, at least 100, then click Add.",
+    text: "Type your points, at least 100. Check the Concentration Area, then click Add.",
     frames: [
-      { ms: 1000, screen: withDialog(EMPTY, { kind: "primary" }), target: "points" },
-      { ms: 1500, screen: withDialog(EMPTY, { kind: "primary", points: "300" }), target: "points" },
-      { ms: 1200, screen: withDialog(EMPTY, { kind: "primary", points: "300" }), target: "confirm" },
-      { ms: 1200, screen: withDialog(EMPTY, { kind: "primary", points: "300" }), target: "confirm", click: true },
+      { ms: 2500, shot: "primary", lit: [704, 450, 274, 56], at: [930, 480], wide: POPUP, phone: [630, 250, 640] },
+      { ms: 2200, shot: "primary", lit: [636, 570, 776, 56], wide: POPUP, phone: [630, 330, 640] },
+      { ms: 1200, shot: "primary", lit: [1402, 664, 86, 52], at: [1444, 692], click: true, wide: POPUP, phone: [880, 300, 640] },
     ],
   },
   {
     title: "Don't close the window yet",
     text: "Registro now says you're finished and can close the window. Your primary is saved, but you have no backup: Backup Bid still shows a dash.",
     frames: [
-      { ms: 4500, screen: PRIMARY_IN, target: "banner" },
-      { ms: 3500, screen: PRIMARY_IN, target: "backup-bid" },
+      { ms: 2300, shot: "banner", lit: [398, 256, 1584, 96], wide: PAGE, phone: [390, 110, 700] },
+      { ms: 2200, shot: "banner", lit: [398, 256, 1584, 96], wide: PAGE, phone: [1290, 110, 700] },
+      { ms: 3500, shot: "banner", lit: [1520, 802, 462, 52], wide: PAGE, phone: [1370, 420, 620] },
     ],
   },
   {
     title: "Add your backup course",
-    text: "The other courses now say Add as Backup. Click it next to your second choice.",
+    text: "Scroll down again. The other courses now say Add as Backup. Click it next to your second choice.",
     frames: [
-      { ms: 1500, screen: PRIMARY_IN },
-      { ms: 2500, screen: PRIMARY_IN, target: "add-second" },
-      { ms: 1200, screen: PRIMARY_IN, target: "add-second", click: true },
+      { ms: 2500, ...ADD_BACKUP, phone: [430, 400, 620] },
+      { ms: 2000, ...ADD_BACKUP, at: [1850, 619], phone: [1370, 400, 620] },
+      { ms: 1200, ...ADD_BACKUP, at: [1850, 619], click: true, phone: [1370, 400, 620] },
     ],
   },
   {
     title: "Bid on it and tick the box",
-    text: "Enter a separate bid, at least 100. Add stays grey until you tick the box, which says you'll be charged the backup's clearing price if you get it.",
+    text: "Enter a separate bid, at least 100, and check the Concentration Area. Add stays grey until you tick the box, which says you'll be charged the backup's clearing price if you get it.",
     frames: [
-      { ms: 1000, screen: withDialog(PRIMARY_IN, { kind: "backup" }), target: "points" },
-      { ms: 2000, screen: withDialog(PRIMARY_IN, { kind: "backup", points: "200" }), target: "points" },
-      { ms: 1500, screen: withDialog(PRIMARY_IN, { kind: "backup", points: "200" }), target: "tick" },
-      { ms: 1500, screen: withDialog(PRIMARY_IN, { kind: "backup", points: "200", ticked: true }), target: "tick", click: true },
-      { ms: 1000, screen: withDialog(PRIMARY_IN, { kind: "backup", points: "200", ticked: true }), target: "confirm" },
-      { ms: 1200, screen: withDialog(PRIMARY_IN, { kind: "backup", points: "200", ticked: true }), target: "confirm", click: true },
+      { ms: 2200, shot: "backup", lit: [704, 450, 274, 56], at: [930, 480], wide: POPUP, phone: [630, 250, 640] },
+      { ms: 2000, shot: "backup", lit: [636, 570, 776, 56], wide: POPUP, phone: [630, 330, 640] },
+      { ms: 2500, shot: "backup", lit: [516, 770, 978, 100], at: [531, 790], wide: POPUP, phone: [500, 408, 640] },
+      { ms: 1500, shot: "backup-ticked", lit: [516, 770, 978, 100], at: [531, 790], click: true, wide: POPUP, phone: [500, 408, 640] },
+      { ms: 1300, shot: "backup-ticked", lit: [1336, 898, 148, 50], at: [1410, 924], click: true, wide: POPUP, phone: [880, 408, 640] },
     ],
   },
   {
     title: "Check that both are in",
-    text: "You should see one Primary and one Backup. There's no submit button: bids save themselves and go in when the round closes. Only the higher bid is held, so 300 and 200 holds 300.",
+    text: "You should see one Primary and one Backup, and a number next to Backup Bid. There's no submit button: bids save themselves and go in when the round closes. Only the higher of the two bids is held from your points.",
     frames: [
-      { ms: 4000, screen: BOTH_IN, target: "bid-set" },
-      { ms: 4500, screen: BOTH_IN, target: "backup-bid" },
+      { ms: 2200, shot: "both", lit: [436, 328, 1490, 212], wide: PAGE, phone: [430, 180, 690] },
+      { ms: 2300, shot: "both", lit: [436, 328, 1490, 212], wide: PAGE, phone: [1240, 180, 690] },
+      { ms: 4000, shot: "summary", lit: [1520, 354, 462, 52], wide: PAGE, phone: [1370, 100, 620] },
     ],
   },
   {
     title: "Wrong way round? Swap them",
     text: "Click Make Primary on the backup, tick the box, then click Yes. Each bid stays with its course. You can also edit or withdraw a bid until the round closes.",
     frames: [
-      { ms: 1800, screen: BOTH_IN, target: "make-primary" },
-      { ms: 800, screen: BOTH_IN, target: "make-primary", click: true },
-      { ms: 1800, screen: withDialog(BOTH_IN, { kind: "swap" }), target: "tick" },
-      { ms: 1000, screen: withDialog(BOTH_IN, { kind: "swap", ticked: true }), target: "tick", click: true },
-      { ms: 1200, screen: withDialog(BOTH_IN, { kind: "swap", ticked: true }), target: "confirm", click: true },
-      { ms: 2200, screen: SWAPPED, target: "bid-set" },
+      { ms: 1800, ...MAKE_PRIMARY },
+      { ms: 900, ...MAKE_PRIMARY, click: true },
+      { ms: 1500, shot: "swap", lit: [522, 268, 962, 140], wide: POPUP, phone: [500, 130, 640] },
+      { ms: 1500, shot: "swap", lit: [522, 268, 962, 140], wide: POPUP, phone: [860, 130, 640] },
+      { ms: 1800, shot: "swap", lit: [520, 424, 944, 98], at: [537, 443], click: true, wide: POPUP, phone: [500, 130, 640] },
+      { ms: 1500, shot: "swapped", lit: [436, 328, 1490, 212], wide: PAGE, phone: [430, 180, 690] },
+      { ms: 1700, shot: "swapped", lit: [436, 328, 1490, 212], wide: PAGE, phone: [1240, 180, 690] },
     ],
   },
   {
     title: "Repeat for the other block week",
     text: "Each block week has its own page and its own bids. If you want a course in both, do all of this again on the other one before the round closes.",
-    frames: [{ ms: 5500, screen: ROUNDS, target: "round-b" }],
+    frames: [
+      { ms: 3000, shot: "rounds", lit: [402, 196, 1576, 60], wide: WHOLE, phone: [390, 110, 620] },
+      { ms: 2500, shot: "rounds", lit: [402, 196, 1576, 60], at: [1900, 226], wide: WHOLE, phone: [1370, 110, 620] },
+    ],
   },
 ];
+const SHOTS = [...new Set(STEPS.flatMap((s) => s.frames.map((f) => f.shot)))];
+const shotUrl = (shot: string) => `/registro-guide/${shot}.webp`;
 
 const stepMs = (step: Step) => step.frames.reduce((total, f) => total + f.ms, 0);
 const TOTAL_SECONDS = Math.round(STEPS.reduce((total, s) => total + stepMs(s), 0) / 1000);
@@ -156,10 +176,14 @@ export default function RegistroGuide() {
     if (mode === "paused" || !player.current || window.innerWidth >= 768) return;
     const card = player.current.getBoundingClientRect();
     if (mode === "playing" && card.bottom < PHONE_TOP) return;
-    const lit = frame.target ? player.current.querySelector("[data-light]")?.getBoundingClientRect() : undefined;
+    const lit = player.current.querySelector("[data-light]")?.getBoundingClientRect();
     const covered = lit ? Math.max(0, PHONE_TOP + lit.bottom - card.top + PHONE_BOTTOM - window.innerHeight) : 0;
     window.scrollBy({ top: card.top - PHONE_TOP + covered, behavior: reducedMotion ? "auto" : "smooth" });
   }, [mode, frame, reducedMotion]);
+
+  useEffect(() => {
+    SHOTS.forEach((shot) => { new Image().src = shotUrl(shot); }); // so playback never waits on a screen
+  }, []);
 
   useEffect(() => {
     if (mode === "paused") return;
@@ -188,7 +212,8 @@ export default function RegistroGuide() {
           </p>
         </header>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        {/* Sized so the text, the screen and the controls all fit on a laptop without scrolling. */}
+        <div className="md:max-w-[max(600px,calc((100svh-310px)*2))]">
           <section ref={player} aria-label="Walkthrough" className="scroll-my-[72px] md:scroll-my-4" style={{ background: COLOR.surface, border: `1px solid ${COLOR.border}`, borderRadius: 12, overflow: "clip", alignSelf: "start" }}>
             <div aria-live="polite" className="px-4 md:px-5 py-3 sm:py-4 min-h-[158px] sm:min-h-[145px] xl:min-h-[124px]">
               <p style={{ fontSize: 12, fontWeight: 600, color: COLOR.ink2 }}>Step {stepIndex + 1} of {STEPS.length}</p>
@@ -198,7 +223,7 @@ export default function RegistroGuide() {
 
             <Stage frame={frame} />
 
-            {/* On phones the controls stay just above the app's bottom bar while the drawing scrolls. */}
+            {/* On phones the controls stay just above the app's bottom bar while the screen scrolls. */}
             <div className="flex items-center gap-2 px-4 md:px-5 py-3 sticky bottom-[calc(3.25rem+env(safe-area-inset-bottom))] md:static" style={{ borderTop: `1px solid ${COLOR.border}`, background: COLOR.surface, zIndex: 5 }}>
               <button
                 onClick={() => (playing ? setMode("paused") : finished ? goTo(0, "playing") : setMode("playing"))}
@@ -219,8 +244,8 @@ export default function RegistroGuide() {
             </div>
           </section>
 
-          <nav aria-label="Steps">
-            <ol>
+          <nav aria-label="Steps" className="mt-5">
+            <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-3">
               {STEPS.map((s, i) => (
                 <li key={s.title}>
                   <button
@@ -242,7 +267,7 @@ export default function RegistroGuide() {
           </nav>
         </div>
         <p style={{ fontSize: 12, color: COLOR.ink2, marginTop: 10, lineHeight: 1.5 }}>
-          A simplified drawing of Registro with made-up courses and points. Nothing here places a bid.
+          Real Registro screens from 26 December 2026, with personal details covered. The course list in step 2 is from Block Week 3; the other steps use Block Week 4. The courses and bids are examples, not suggestions. Nothing here places a bid.
         </p>
 
         <section className="mt-10" style={{ maxWidth: 760 }}>
@@ -279,222 +304,27 @@ const BUTTON: CSSProperties = {
   border: `1px solid ${COLOR.border}`, background: COLOR.surface, color: COLOR.ink, fontFamily: FONT.sans, fontSize: 13, fontWeight: 700, cursor: "pointer", outlineColor: COLOR.navyHero,
 };
 
-/* ---- The redrawn Registro. Decorative: the step text above says everything it shows. ---- */
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+const move = ([x, y]: View) => `translate(-${pct(x, SHOT_W)}, -${pct(y, SHOT_H)})`;
 
-const REG = { header: "#0B47D1", link: "#1D4ED8", head: "#D3E6FD", purple: "#5B21B6", purpleTint: "#F5F0FF", muted: "#5F6673", off: "#6B7280", offTint: "#F1F2F4" };
-
+/** The screenshot, cropped to the part that matters. Decorative: the step text says everything it shows. */
 function Stage({ frame }: { frame: Frame }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const light = useRef<HTMLDivElement>(null);
-  const pointer = useRef<HTMLDivElement>(null);
-  const { screen, target, click } = frame;
-
-  // Lights up whatever carries data-t={target}, and points at the thing to click (data-p) if there is
-  // one, wherever the layout has put them. With no target the whole page is lit.
-  useLayoutEffect(() => {
-    function place() {
-      if (!stage.current || !light.current || !pointer.current) return;
-      const area = stage.current.querySelector(`[data-t="${target}"]`)?.getBoundingClientRect();
-      const spot = stage.current.querySelector(`[data-p="${target}"]`)?.getBoundingClientRect();
-      const box = stage.current.getBoundingClientRect();
-      light.current.style.opacity = area ? "1" : "0";
-      if (area) {
-        Object.assign(light.current.style, {
-          left: `${area.left - box.left - 4}px`, top: `${area.top - box.top - 4}px`, width: `${area.width + 8}px`, height: `${area.height + 8}px`,
-        });
-      }
-      if (!spot) {
-        pointer.current.style.opacity = "0";
-        return;
-      }
-      const x = spot.left + spot.width / 2;
-      const y = spot.top + spot.height * 0.6;
-      // Coming back from hidden, appear in place instead of flying in from the last spot.
-      const hidden = pointer.current.style.opacity !== "1";
-      if (hidden) pointer.current.style.transition = "none";
-      pointer.current.style.transform = `translate(${x - box.left}px, ${y - box.top}px)`;
-      pointer.current.style.opacity = "1";
-      if (hidden) {
-        void pointer.current.offsetWidth;
-        pointer.current.style.transition = "";
-      }
-    }
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [target, screen]);
-
+  const { shot, lit, at, click, wide, phone } = frame;
   return (
-    <div ref={stage} aria-hidden className="h-[424px] sm:h-[404px]" style={{ position: "relative", overflow: "hidden", background: "#fff", borderTop: `1px solid ${COLOR.border}`, fontFamily: "system-ui, sans-serif", color: "#1F2430", fontSize: 12.5, lineHeight: 1.4 }}>
-      <div className="flex items-center px-4" style={{ height: 32, background: REG.header, color: "#fff", fontWeight: 600, fontSize: 14 }}>registro</div>
-      <div className="px-3 sm:px-5 py-3">
-        {screen.page === "rounds" ? <Rounds /> : <Bidding screen={screen} />}
-      </div>
-      {screen.dialog && <DialogBox dialog={screen.dialog} />}
-      <div ref={light} data-light className="transition-opacity duration-300 motion-reduce:transition-none" style={{ position: "absolute", opacity: 0, zIndex: 3, borderRadius: 6, border: `2px solid ${COLOR.amber}`, boxShadow: "0 0 0 1000px rgba(15,20,35,0.5)" }} />
-      <div ref={pointer} className="transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ position: "absolute", left: 0, top: 0, opacity: 0, zIndex: 4 }}>
-        {click && <span className="motion-safe:animate-ping" style={{ position: "absolute", left: -13, top: -13, width: 26, height: 26, borderRadius: "50%", background: COLOR.amber, opacity: 0.5 }} />}
-        <MousePointer2 size={22} fill="#111" color="#fff" strokeWidth={1.5} style={{ position: "relative" }} />
-      </div>
-    </div>
-  );
-}
-
-function Tag({ children }: { children: ReactNode }) {
-  const backup = children !== "Primary";
-  return (
-    <span style={{ display: "inline-block", padding: "1px 7px", borderRadius: 4, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap", color: backup ? REG.purple : REG.link, background: backup ? REG.purpleTint : "#EAF2FF", border: `1px solid ${backup ? "#CDB8F5" : "#B9D2FB"}` }}>
-      {children}
-    </span>
-  );
-}
-
-const linkStyle: CSSProperties = { color: REG.link, fontWeight: 600, whiteSpace: "nowrap" };
-
-function Rounds() {
-  return (
-    <>
-      <p style={{ color: REG.muted, fontSize: 11.5 }}>Registrations / Elective Bidding</p>
-      <p style={{ fontSize: 16, fontWeight: 700, margin: "2px 0 12px" }}>Elective Bidding</p>
-      {[["First block week", "round-a"], ["Second block week", "round-b"]].map(([name, id]) => (
-        <div key={id} style={{ border: "1px solid #E3E6EB", marginBottom: 18 }}>
-          <div data-t={id} className="flex items-center gap-2 px-3 py-2.5 flex-wrap" style={{ background: REG.head }}>
-            <span style={{ fontWeight: 700 }}>{name}</span>
-            <Tag>Backup Bidding</Tag>
-            <span data-p={id} style={{ ...linkStyle, marginLeft: "auto" }}>View Round</span>
+    <div aria-hidden className="aspect-square sm:aspect-[2/1]" style={{ position: "relative", overflow: "hidden", background: COLOR.bgSoft, borderTop: `1px solid ${COLOR.border}` }}>
+      <div
+        className="absolute left-0 top-0 w-[var(--phone-w)] [transform:var(--phone-t)] sm:w-[var(--wide-w)] sm:[transform:var(--wide-t)]"
+        style={{ "--phone-w": pct(SHOT_W, phone[2]), "--phone-t": move(phone), "--wide-w": pct(SHOT_W, wide[2]), "--wide-t": move(wide) } as CSSProperties}
+      >
+        <img src={shotUrl(shot)} alt="" width={SHOT_W} height={SHOT_H} style={{ display: "block", width: "100%", height: "auto", maxWidth: "none" }} />
+        <div data-light style={{ position: "absolute", left: pct(lit[0], SHOT_W), top: pct(lit[1], SHOT_H), width: pct(lit[2], SHOT_W), height: pct(lit[3], SHOT_H), borderRadius: 5, boxShadow: `0 0 0 2px ${COLOR.amber}, 0 0 0 3000px rgba(15,20,35,0.45)` }} />
+        {at && (
+          <div className="transition-[left,top] duration-500 ease-out motion-reduce:transition-none" style={{ position: "absolute", left: pct(at[0], SHOT_W), top: pct(at[1], SHOT_H) }}>
+            {click && <span className="motion-safe:animate-ping" style={{ position: "absolute", left: -13, top: -13, width: 26, height: 26, borderRadius: "50%", background: COLOR.amber, opacity: 0.5 }} />}
+            <MousePointer2 size={24} fill="#111" color="#fff" strokeWidth={1.5} style={{ position: "relative" }} />
           </div>
-          <div className="flex justify-between px-3 py-3"><span>Phase I Status</span><span style={{ color: "#15803D", fontWeight: 600 }}>Ongoing</span></div>
-        </div>
-      ))}
-    </>
-  );
-}
-
-const FIRST = "Your first choice";
-const SECOND = "Your second choice";
-
-function Bidding({ screen }: { screen: Screen }) {
-  const { primary, backup, swapped } = screen;
-  const planned = [
-    ...(primary ? [{ name: FIRST, bid: 300, role: swapped ? "Backup" : "Primary" }] : []),
-    ...(backup ? [{ name: SECOND, bid: 200, role: swapped ? "Primary" : "Backup" }] : []),
-  ].sort((a, b) => b.role.localeCompare(a.role)); // Registro lists the primary first
-  const action = backup ? "-" : primary ? "Add as Backup" : "Add Course";
-  const available = [
-    ...(primary ? [] : [{ name: FIRST, id: "add-first" }]),
-    ...(backup ? [] : [{ name: SECOND, id: "add-second" }]),
-    { name: "Another course", id: "add-other" },
-  ];
-  return (
-    <>
-      {primary && (
-        <div data-t="banner" className="flex gap-2 px-3 py-2" style={{ background: "#F3FBEA", border: "1px solid #B5DE8B", borderRadius: 4, fontSize: 12, marginBottom: 10 }}>
-          <CircleCheck size={16} color="#3F8F14" style={{ flexShrink: 0, marginTop: 1 }} />
-          You have successfully completed your selections for this round. You may now safely close this browser window.
-        </div>
-      )}
-      <div className="grid grid-cols-3" style={{ border: "1px solid #E3E6EB", marginBottom: 12 }}>
-        <Fact label="Bid Points Used" value={primary ? "300" : "0"} />
-        <Fact label="Remaining" value={primary ? "4200" : "4500"} />
-        <div data-t="backup-bid"><Fact label="Backup Bid" value={backup ? (swapped ? "300" : "200") : "-"} /></div>
+        )}
       </div>
-
-      <p style={{ fontWeight: 700, marginBottom: 6 }}>Bid Consideration Set</p>
-      <div data-t="bid-set" style={{ border: "1px solid #E3E6EB", marginBottom: 12 }}>
-          {planned.length === 0 && <p className="px-3 py-2.5" style={{ color: REG.muted }}>No Courses Selected</p>}
-          {planned.map((c, i) => (
-            <div key={c.name} data-t={c.role === "Backup" ? "make-primary" : undefined} className="px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ borderTop: i ? "1px solid #E3E6EB" : undefined }}>
-              <span style={{ fontWeight: 600 }}>{c.name}</span>
-              <Tag>{c.role}</Tag>
-              <span>{c.bid}</span>
-              <span className="flex gap-3 ml-auto">
-                <span style={linkStyle}>Edit</span>
-                {c.role === "Backup" && <span data-p="make-primary" style={linkStyle}>Make Primary</span>}
-                <span style={{ ...linkStyle, color: "#C81E1E" }}>Withdraw</span>
-              </span>
-            </div>
-          ))}
-      </div>
-
-      <p style={{ fontWeight: 700, marginBottom: 6 }}>Available Elective Courses</p>
-      <div style={{ border: "1px solid #E3E6EB" }}>
-        {available.map((c, i) => (
-          <div key={c.id} data-t={c.id} className="px-3 py-2 flex justify-between gap-3" style={{ borderTop: i ? "1px solid #E3E6EB" : undefined }}>
-            <span>{c.name}</span>
-            <span data-p={c.id} style={action === "-" ? undefined : linkStyle}>{action}</span>
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="px-2 sm:px-3 py-2">
-      <p style={{ color: REG.muted, fontSize: 11 }}>{label}</p>
-      <p style={{ fontWeight: 700 }}>{value}</p>
-    </div>
-  );
-}
-
-function DialogBox({ dialog }: { dialog: Dialog }) {
-  const { kind, points, ticked } = dialog;
-  const ready = kind === "primary" ? !!points : !!ticked;
-  return (
-    <div className="flex items-start sm:items-center justify-center px-3 pt-2 sm:pt-0" style={{ position: "absolute", inset: 0, background: "rgba(15,20,35,0.35)", zIndex: 2 }}>
-      <div style={{ width: "100%", maxWidth: 420, background: "#fff", borderRadius: 6 }}>
-        <p className="px-4 py-3" style={{ fontWeight: 700, fontSize: 14, borderBottom: "1px solid #E3E6EB" }}>
-          {kind === "primary" ? "Add Course" : kind === "backup" ? "Add Backup Course" : "Make Primary"}
-        </p>
-        <div className="px-4 py-3 space-y-3">
-          {kind === "swap" ? (
-            <>
-              <p>Swap your primary and backup courses? Bids stay with their courses.</p>
-              <div style={{ border: "1px solid #E3E6EB" }}>
-                <SwapRow cells={["Course", "Now", "After"]} head />
-                <SwapRow cells={[SECOND, "Backup", "Primary"]} />
-                <SwapRow cells={[FIRST, "Primary", "Backup"]} />
-              </div>
-            </>
-          ) : (
-            <>
-              <Field label="Course">{kind === "primary" ? FIRST : SECOND}</Field>
-              <Field label="Preference"><Tag>{kind === "primary" ? "Primary" : "Backup"}</Tag></Field>
-              <Field label="Bid Points" target="points">
-                <div data-p="points" className="px-2 py-1" style={{ border: "1px solid #C5CAD3", borderRadius: 4, minHeight: 28, width: 96 }}>{points}</div>
-              </Field>
-            </>
-          )}
-          {kind !== "primary" && (
-            <div data-t="tick" className="flex gap-2 items-start">
-              <div data-p="tick" className="flex items-center justify-center" style={{ flexShrink: 0, width: 16, height: 16, borderRadius: 3, border: `1px solid ${ticked ? REG.link : "#8A92A0"}`, background: ticked ? REG.link : "#fff", color: "#fff", fontSize: 11, lineHeight: 1 }}>{ticked && "✓"}</div>
-              <p style={{ fontSize: 12 }}>I understand that this backup course will be evaluated automatically and, if allocated, its clearing price will be charged.</p>
-            </div>
-          )}
-        </div>
-        <div className="flex justify-end gap-2 px-4 py-3" style={{ borderTop: "1px solid #E3E6EB" }}>
-          <span className="px-3 py-1" style={{ border: "1px solid #C5CAD3", borderRadius: 4 }}>Cancel</span>
-          <span data-t="confirm" data-p="confirm" className="px-3 py-1" style={{ borderRadius: 4, border: `1px solid ${ready ? REG.link : "#D5D9E0"}`, background: ready ? REG.link : REG.offTint, color: ready ? "#fff" : REG.off }}>{kind === "swap" ? "Yes" : "Add"}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, target, children }: { label: string; target?: string; children: ReactNode }) {
-  return (
-    <div data-t={target} className="grid grid-cols-[84px_1fr] items-center gap-2">
-      <span style={{ color: REG.muted }}>{label}</span>
-      <div>{children}</div>
-    </div>
-  );
-}
-
-function SwapRow({ cells, head }: { cells: string[]; head?: boolean }) {
-  return (
-    <div className="grid grid-cols-[1fr_70px_70px] px-2 py-1.5" style={{ background: head ? REG.head : undefined, fontWeight: head ? 700 : 400, borderTop: head ? undefined : "1px solid #E3E6EB" }}>
-      {cells.map((c) => <span key={c}>{c}</span>)}
     </div>
   );
 }
