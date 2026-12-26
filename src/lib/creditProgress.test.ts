@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addsAsBackup, backupSwitch, computeBidBudget, computeGPA, chosenConcentrationFor, creditsCountingToward,
+  addsAsBackup, backupSwitch, computeBidBudget, computeGPA, chosenConcentrationFor, courseLabel, creditsCountingToward,
   creditsInTerm, pendingReconciliations, pointsHeld, totalElectiveCreditsSecured,
 } from "./creditProgress";
 import { getCurrentTermCode, isRoundOver, termSequence, type CohortRules, type CohortTerm } from "./cohort";
@@ -172,5 +172,15 @@ describe("GPA", () => {
     expect(computeGPA([enrol("a", "A"), enrol("b", "Pass"), enrol("c", null)], credits)).toBe(4);
     expect(computeGPA([enrol("a", "A"), enrol("b", "F")], credits)).toBeCloseTo(4 / 3, 10);
     expect(computeGPA([enrol("b", "Fail")], credits)).toBeNull();
+  });
+});
+
+describe("courseLabel", () => {
+  const live = { ...course("a", "LIVE", "Term 4", 1), is_active: true };
+  const gone = { ...course("b", "GONE", "Term 4", 1), is_active: false };
+  it("keeps a dropped course's name and marks it", () => {
+    expect(courseLabel("a", [live, gone])).toBe("LIVE");
+    expect(courseLabel("b", [live, gone])).toBe("GONE (dropped)");
+    expect(courseLabel("missing", [live, gone])).toBe("Unknown course");
   });
 });

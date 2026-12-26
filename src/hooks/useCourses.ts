@@ -7,7 +7,8 @@ import type { Course, GatingCoreCourse } from "../types";
 type CourseData = { courses: Course[]; gatingCourses: GatingCoreCourse[] };
 
 /** One batch's courses. With no cohortId, the signed-in student's own batch (students never see
-    another batch's courses). showAll=true (admin) includes disabled courses. */
+    another batch's courses). showAll=true includes disabled courses: for admin, and for naming a
+    dropped course on a student's saved bid. */
 export function loadCourses(showAll = false, cohortId?: string, force = false) {
   return fetchShared<CourseData>(`courses:${showAll}:${cohortId ?? "mine"}`, async () => {
     let query = supabase.from("courses").select("*").order("term").order("code");

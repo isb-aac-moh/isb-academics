@@ -470,6 +470,7 @@ Every one has execute revoked from `public` and `anon`. Do the same for any new 
 51. `close_pulse_results` (2026-12-21) -- revokes execute on both Pulse statistics functions from everyone, since the Pulse page was removed. Data and functions stay; nothing is deleted.
 52. `block_weeks_3_4_lineup_and_bidding` (2026-12-25) -- Block Weeks 3 and 4 from ASA's lineup page: MSBP to Block Week 3, MCIS and STGB to Block Week 4 (with the plans that held them), NEXT added, MSTK soft-disabled, professors and nine new faculty profiles, 17 outline links and 17 grading rows, dossier links, ASA's backup-course guide, a popup, and the live round switched from Term 6 to both block weeks.
 53. `backup_courses` (2026-12-25) -- `bid_plan_entries.is_backup`, only in block weeks and at most one per student per block week. Existing rows are all primaries.
+54. `drop_low_demand_courses_co27` (2026-12-25) -- disables the 19 Co'27 electives ASA dropped for low demand after Phase 1 bidding (Block Weeks 1 and 2, Terms 4 to 6). Bids, enrolments, outlines and grading profiles stay.
 
 Also applied, and not numbered above because they fixed or seeded rather than changed the shape:
 

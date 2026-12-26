@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { COLOR, FONT } from "../../lib/theme";
 import type { BidPlanEntry } from "../../hooks/useBidPlan";
-import { BIDDABLE_TERM_ORDER, creditsInTerm, pointsHeld } from "../../lib/creditProgress";
+import { BIDDABLE_TERM_ORDER, courseLabel, creditsInTerm, pointsHeld } from "../../lib/creditProgress";
 import type { Course, StudentAcademicProfile } from "../../types";
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
   save: (updates: Partial<StudentAcademicProfile>) => void;
   entries: BidPlanEntry[];
   courses: Course[];
+  allCourses: Course[];
   pointsPlanned: number;
   reserved: number;
   exchangePointsUsed: number;
@@ -20,7 +21,7 @@ interface Props {
 // Term order for the per-term boxes — matches ISB's bidding sequence.
 const TERM_ORDER = BIDDABLE_TERM_ORDER;
 
-export default function StepBudget({ profile, save, entries, courses, pointsPlanned, reserved, exchangePointsUsed, totalBidPoints, termCreditLimits, onRemove }: Props) {
+export default function StepBudget({ profile, save, entries, courses, allCourses, pointsPlanned, reserved, exchangePointsUsed, totalBidPoints, termCreditLimits, onRemove }: Props) {
   return (
     <div>
       <p style={{ fontFamily: FONT.serif, fontSize: 15, color: COLOR.ink2, marginBottom: 20, lineHeight: 1.6 }}>
@@ -76,11 +77,10 @@ export default function StepBudget({ profile, save, entries, courses, pointsPlan
                 </div>
                 <div className="space-y-2">
                   {termEntries.map((e) => {
-                    const course = courses.find((c) => c.id === e.course_id);
                     return (
                       <div key={e.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style={{ padding: "10px 14px", borderRadius: 9, background: COLOR.bgSoft }}>
                         <span style={{ fontSize: 13, fontFamily: FONT.sans, color: COLOR.ink, minWidth: 0 }}>
-                          {course?.name ?? "Unknown course"} <span style={{ color: COLOR.ink3 }}>· {e.planned_points} pts{e.is_backup && " · Backup, no credits"}</span>
+                          {courseLabel(e.course_id, allCourses)} <span style={{ color: COLOR.ink3 }}>· {e.planned_points} pts{e.is_backup && " · Backup, no credits"}</span>
                         </span>
                         <button onClick={() => onRemove(e.id)} style={{ fontSize: 12, color: COLOR.red, background: "none", border: "none", cursor: "pointer", flexShrink: 0, textAlign: "left" }}>Remove</button>
                       </div>
@@ -111,11 +111,10 @@ export default function StepBudget({ profile, save, entries, courses, pointsPlan
                 </p>
                 <div className="space-y-2">
                   {strayEntries.map((e) => {
-                    const course = courses.find((c) => c.id === e.course_id);
                     return (
                       <div key={e.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style={{ padding: "10px 14px", borderRadius: 9, background: COLOR.surface }}>
                         <span style={{ fontSize: 13, fontFamily: FONT.sans, color: COLOR.ink, minWidth: 0 }}>
-                          {course?.name ?? "Unknown course"} <span style={{ color: COLOR.ink3 }}>· {e.term} · {e.planned_points} pts</span>
+                          {courseLabel(e.course_id, allCourses)} <span style={{ color: COLOR.ink3 }}>· {e.term} · {e.planned_points} pts</span>
                         </span>
                         <button onClick={() => onRemove(e.id)} style={{ fontSize: 12, color: COLOR.red, background: "none", border: "none", cursor: "pointer", flexShrink: 0, textAlign: "left" }}>Remove</button>
                       </div>
