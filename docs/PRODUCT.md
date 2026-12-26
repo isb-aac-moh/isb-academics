@@ -103,6 +103,12 @@ The Dossier and Your Term describe courses and do not rank them. There is no wor
 
 **Faculty ratings** come from ASA's FacultyRatings pages. When shown, the badge picks one real past offering in this order: this course at Mohali, this course at another stated campus, this course with no campus stated, then the professor's most recent other course (labelled "other course"). Ratings with fewer than 5 responses are marked.
 
+### How to bid in Registro (`/registro-guide`)
+
+Nine short steps for bidding on a block week in Registro, including the backup course. Press Play to watch it through in about a minute, or go one step at a time; `?step=5` opens on a step. The part that matters is lit and the rest of the screen dims. With reduced motion on, each step shows its last frame. Below it: what each status means after Phase 1, and the drop and Phase 4 rules. Linked from the Planner's Plan and Bid Budget steps.
+
+The screens are a simplified redraw of Registro as it looked on 2026-12-26, with made-up courses and points, so no student's bids appear and nothing suggests what to bid on. It places no bids. If ASA changes Registro's screens or the backup rules, update `STEPS`, `OUTCOMES` and `RULES` in `src/pages/RegistroGuide.tsx`.
+
 ### Term 4 Bidding Q&A (`/term4-bidding-qa`)
 
 A standalone HTML page built for the Term 4 round by Vidhi Agarwal and credited to AAC and the AI Native SIG, explaining each bidding phase. It is shown inside the app in a full-height frame and is not connected to the database. It links to a ChatGPT-based "Term 4 Bidding Assistant".

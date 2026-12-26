@@ -15,6 +15,7 @@ const PAGE_TITLES: [prefix: string, title: string][] = [
   ["/tracker", "Credit Tracker"],
   ["/planner", "Bidding Planner"],
   ["/resources", "Course Resources"],
+  ["/registro-guide", "How to bid in Registro"],
   ["/notices", "Notice Board"],
   ["/admin", "Admin"],
   ["/learn", "Learn"],

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { COLOR, FONT } from "../../lib/theme";
 import type { BidPlanEntry } from "../../hooks/useBidPlan";
 import { BIDDABLE_TERM_ORDER, creditsInTerm, pointsHeld } from "../../lib/creditProgress";
@@ -23,7 +24,7 @@ export default function StepBudget({ profile, save, entries, courses, pointsPlan
   return (
     <div>
       <p style={{ fontFamily: FONT.serif, fontSize: 15, color: COLOR.ink2, marginBottom: 20, lineHeight: 1.6 }}>
-        This is your own ledger — a running check against the {totalBidPoints.toLocaleString()}-point budget as you decide what to bid. Nothing here is submitted to Registro.
+        This is your own ledger — a running check against the {totalBidPoints.toLocaleString()}-point budget as you decide what to bid. Nothing here is submitted to Registro. <Link to="/registro-guide" style={{ color: COLOR.navy, fontWeight: 600, textDecoration: "underline" }}>See how to enter your bids there</Link>
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <Stat label="Total points" value={totalBidPoints} />
