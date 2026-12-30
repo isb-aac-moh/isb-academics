@@ -484,5 +484,6 @@ Also applied, and not numbered above because they fixed or seeded rather than ch
 - `custom_pages_bucket` (2026-09-25): a public storage bucket so admins can upload a standalone HTML page from Nav Links or Resources and link to it.
 - `learn_content_authenticated_read` (2026-09-30): Learn content readable only when signed in.
 - `compass_private_bucket` (2026-10-15) and `compass_connector_outcome` (2026-11-07): Compass's private data file, and the connector's record of whether each search found an answer.
+- `afmp_grading_update` (2026-12-28): AFMP's grading and brief from the outline ISB replaced on 29 Dec: two quizzes (50%), in-class notes (25%) and participation (25%), no mid-term.
 
 If you're debugging something that references an older shape (e.g. `resources.category`), check this list — it was real, then removed.
